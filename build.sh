@@ -21,7 +21,8 @@ blood=${BLOOD:-$(command -v blood || echo ~/.blood/bin/blood)}
 [[ -n ${BLOOD_LIBLLVM:-} ]] || for lib in /opt/homebrew/opt/llvm@20/lib/libLLVM.dylib(N); do export BLOOD_LIBLLVM=$lib; done
 [[ -n ${BLOOD_LIBLLVM:-} ]] || need "LLVM 20" "Install it with: brew install llvm@20"
 
-app="build/MD Editor.app"
+# A trial app that is open stays as it is during an installation.
+app="build/${install:+Install/}MD Editor.app"
 id=io.github.kasmanaft.md-editor name="MD Editor" try=
 if [[ -z $install ]]; then
     id+=.try name="MD Editor (Try)"
@@ -77,7 +78,7 @@ PLIST
 codesign --force --sign - "$app"
 echo "Built $app"
 if [[ -n $install ]]; then
-    if pgrep -xq MDEditor; then echo "MD Editor is open. Quit it, then run this again."; exit 1; fi
+    if pgrep -fq "^/Applications/MD Editor.app/"; then echo "MD Editor is open. Quit it, then run this again."; exit 1; fi
     rm -rf "/Applications/MD Editor.app"
     mv "$app" /Applications/
     echo "Moved it to Applications"
