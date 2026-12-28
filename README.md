@@ -16,7 +16,7 @@ Install MD Editor on this Mac from https://github.com/kasmanaft/md_wysiwyg_edito
 
 You need macOS 15 or later on a Mac with Apple silicon.
 
-1. Install what the build needs, if you don't have it yet: the Xcode command line tools, Node, LLVM 20 and [Blood](https://github.com/anomalyco/blood) 0.0.25.
+1. Install what the build needs, if you don't have it yet: the Xcode command line tools, Node, LLVM 20 and [Blood](https://github.com/anomalyco/blood) 0.0.26.
 
    ```sh
    xcode-select --install

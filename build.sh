@@ -16,7 +16,7 @@ need() { echo "MD Editor needs $1 to be built. $2"; exit 1; }
 xcode-select -p >/dev/null 2>&1 || need "the Xcode command line tools" "Install them with: xcode-select --install"
 command -v node >/dev/null || need "Node" "Install it with: brew install node"
 blood=${BLOOD:-$(command -v blood || echo ~/.blood/bin/blood)}
-[[ -x $blood ]] || need "Blood 0.0.25" "See https://github.com/anomalyco/blood"
+[[ -x $blood ]] || need "Blood 0.0.26" "See https://github.com/anomalyco/blood"
 # Blood looks in /usr/local first, where an old Intel LLVM can be in the way.
 [[ -n ${BLOOD_LIBLLVM:-} ]] || for lib in /opt/homebrew/opt/llvm@20/lib/libLLVM.dylib(N); do export BLOOD_LIBLLVM=$lib; done
 [[ -n ${BLOOD_LIBLLVM:-} ]] || need "LLVM 20" "Install it with: brew install llvm@20"
