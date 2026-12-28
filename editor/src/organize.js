@@ -91,8 +91,9 @@ export function organizer(app) {
       await alone(async () => {
         if (!await settled(path)) return
         const unlock = app.lock()
-        if (await webkit.messageHandlers.act.postMessage({ do: 'trash', path })) app.trashed(path)
-        else await tell(`“${nameOf(path)}” couldn’t be moved to the Trash`)
+        const why = await webkit.messageHandlers.act.postMessage({ do: 'trash', path })
+        if (why == null) app.trashed(path)
+        else await tell(`“${nameOf(path)}” couldn’t be moved to the Trash`, why)
         unlock()
       })
     },

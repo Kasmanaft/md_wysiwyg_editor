@@ -51,6 +51,11 @@ menu New Folder…
 wait 0.7
 js md.here().slice(N.length)
 js file(N + '/Work/Questions for the data model.md').then(t => t.split('\n')[2])
+sh chmod 500 "$MD_TRASH"
+menu Move to Trash
+wait 0.7
+js md.here().slice(N.length)
+sh chmod 700 "$MD_TRASH"
 menu Move to Trash
 wait 0.7
 js md.here()

@@ -4,6 +4,8 @@
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
+#include <sys/clonefile.h>
+#include <unistd.h>
 
 // Written in Blood, in main.blood. Writes a pasted picture and puts its path into `into`.
 extern uint64_t app_add_picture(const uint8_t *name, size_t name_len, const uint8_t *data, size_t data_len, uint8_t *into, size_t cap);
@@ -112,16 +114,27 @@ void TakeFilesFromFinder(void) {
     });
 }
 
-/// Deleting always means the Trash, and only Markdown files can be deleted.
-- (BOOL)trash:(NSString *)path {
-    if (!IsMarkdown(path)) return NO;
+/// Deleting always means the Trash, and only Markdown files can be deleted. Returns why it failed, or nil.
+- (NSString *)trash:(NSString *)path {
+    if (!IsMarkdown(path)) return @"Only Markdown files can be deleted.";
     NSURL *file = [NSURL fileURLWithPath:path], *there;
+    NSError *error;
     NSString *test = NSProcessInfo.processInfo.environment[@"MD_TRASH"];
-    if (Testing() && !test) return NO;
-    BOOL ok = test ? [NSFileManager.defaultManager moveItemAtURL:file toURL:[[NSURL fileURLWithPath:test] URLByAppendingPathComponent:file.lastPathComponent] error:nil]
-                   : [NSFileManager.defaultManager trashItemAtURL:file resultingItemURL:&there error:nil];
-    if (ok) { ForgetMarks(path); [self filesChanged]; }
-    return ok;
+    if (Testing() && !test) return @"This test has no Trash.";
+    BOOL ok;
+    if (test) ok = [NSFileManager.defaultManager moveItemAtURL:file toURL:[[NSURL fileURLWithPath:test] URLByAppendingPathComponent:file.lastPathComponent] error:&error];
+    else {
+        // If Documents is in iCloud Drive, macOS 27 refuses the Trash until the app has cloned a file
+        // there, although the app may use the folder. Saving does that, but reading doesn't. The tests
+        // can't notice this, because their folder isn't in Documents.
+        NSString *clone = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        if (clonefile(file.fileSystemRepresentation, clone.fileSystemRepresentation, 0) == 0) unlink(clone.fileSystemRepresentation);
+        ok = [NSFileManager.defaultManager trashItemAtURL:file resultingItemURL:&there error:&error];
+    }
+    if (!ok) return error.localizedDescription ?: @"";
+    ForgetMarks(path);
+    [self filesChanged];
+    return nil;
 }
 
 /// The files that were dropped or pasted. They stay where they are. Only a picture without a file, such

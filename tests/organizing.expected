@@ -30,6 +30,8 @@ question: Rename “Weather widget plan”
 question: New Folder “Weather plan” moves into it.
 "/Later/Weather plan.md"
 "Can one order have two addresses? See [the plan](../Later/Weather%20plan.md)."
+message: “Weather plan” couldn’t be moved to the Trash “Weather plan.md” couldn’t be moved because you don’t have permission to access “trash”.
+"/Later/Weather plan.md"
 "files:"
 Weather plan.md
 

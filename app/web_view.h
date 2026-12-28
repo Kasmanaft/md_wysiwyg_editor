@@ -47,7 +47,7 @@ typedef void (^Reply)(id, NSString *);
 /// Files: questions about them, their context menu, and files that come from outside. In files.m.
 @interface Page (Files) <NSMenuDelegate>
 - (void)ask:(NSDictionary *)question in:(NSWindow *)window reply:(Reply)reply;
-- (BOOL)trash:(NSString *)path;
+- (NSString *)trash:(NSString *)path;
 - (NSArray<NSString *> *)takeFilesFrom:(NSPasteboard *)board;
 - (void)addFileCommands:(NSMenu *)menu;
 - (NSMenuItem *)moveItem;
