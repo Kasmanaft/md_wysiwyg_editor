@@ -9,6 +9,10 @@
 - (BOOL)canBecomeKeyWindow { return YES; }
 - (BOOL)canBecomeMainWindow { return NO; }
 - (void)cancelOperation:(id)s {}
+- (void)close {
+    [super close];
+    if (NSApp.active) [g_page takeKeysBack];
+}
 @end
 
 @implementation Page (Scratch)

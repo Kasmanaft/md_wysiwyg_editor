@@ -273,6 +273,9 @@ static NSArray<NSArray *> *ParagraphStyles(void) {
 - (BOOL)validateMenuItem:(NSMenuItem *)i {
     SEL a = i.action;
     BOOL scratch = self.front == self.scratch && self.scratch, file = IsMarkdown(self.place), text = scratch || file;
+    // The scratch text isn't one of the files, and the open file behind it must not be changed by mistake.
+    if (scratch && !self.pointed)
+        for (NSString *name in @[ @"markFile:", @"renameFile:", @"moveFile:", @"trashFile:", @"quickLook:", @"showInFinder:" ]) if (a == NSSelectorFromString(name)) return NO;
     if (a == @selector(toggleSidebar:)) i.title = self.sidebar ? @"Hide Sidebar" : @"Show Sidebar";
     if (a == @selector(switchTheme:)) i.title = web_opposite() ? @"Use System Appearance" : web_is_dark() ? @"Use Light Appearance" : @"Use Dark Appearance";
     if (a == @selector(resizeText:)) return web_can_resize((int32_t)i.tag);

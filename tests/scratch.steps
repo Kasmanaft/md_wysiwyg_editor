@@ -50,3 +50,22 @@ js file()
 key z cmd
 wait 1.2
 js file()
+menu Add to Favourites
+menu Archive
+menu Rename…
+menu Show in Finder
+menu Move to Trash
+js (getSelection().selectAllChildren(document.querySelector('.ProseMirror p')), getSelection().toString())
+wait 0.3
+menu Bold
+wait 1.3
+js file()
+menu Close
+wait 0.4
+in main
+focus
+js [md.here().slice(N.length), document.querySelectorAll('.ProseMirror strong').length]
+menu Add to Favourites
+wait 0.4
+js fetch('/app/library.json').then(r => r.json()).then(l => l.filter(f => f.favourite || f.archived).map(f => f.path.replace(N, '')))
+sh ls "$MD_TRASH"

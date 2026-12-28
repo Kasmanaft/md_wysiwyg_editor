@@ -18,3 +18,13 @@ focus: window
 focus: scratch
 ""
 "Something else\n"
+not available: Add to Favourites
+not available: Archive
+not available: Rename…
+not available: Show in Finder
+not available: Move to Trash
+"Something else"
+"**Something else**\n"
+focus: window
+["/Yes, but keep the old table.md",0]
+["/Yes, but keep the old table.md"]
