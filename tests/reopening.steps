@@ -2,4 +2,9 @@ wait 0.6
 window
 js [md.here().split('/').pop(), scrollY > 100, document.querySelector('.ProseMirror').textContent.includes('Last words')]
 speak Appearance
+speak Claude
+js md.go(md.here().replace(/[^/]*$/, 'Reply about the migration.md'))
+wait 0.8
+press Ask in a Claude chat
+press Choose Claude Code or a Chat
 menus View

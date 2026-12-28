@@ -502,15 +502,16 @@ void web_show(const uint8_t *path, size_t path_len) {
     [g_page.web loadRequest:[NSURLRequest requestWithURL:c.URL]];
 }
 
-enum { kFavourite = 1, kCopy = 2, kClaude = 3, kScratch = 4, kNew = 5 };
+enum { kFavourite = 1, kCopy = 2, kClaude = 3, kScratch = 4, kNew = 5, kChooseClaude = 6 };
 /// A button in the toolbar or the sidebar.
 void web_command(uint32_t what) {
     NSString *path = g_page.place;
     if (what == kFavourite && IsMarkdown(path)) { SetMark(path, @"F", !HasMark(path, @"F")); [g_page filesChanged]; }
     else if (what == kCopy) [g_page run:@"md.copyFile()" with:@"" in:g_page.web];
-    else if (what == kClaude) [g_page run:@"md.claude(path)" with:@"code" in:g_page.web];
+    else if (what == kClaude) [g_page run:@"md.claude(path)" with:ClaudeChoice() in:g_page.web];
     else if (what == kScratch) [g_page showScratch:nil];
     else if (what == kNew) [g_page newFile:nil];
+    else if (what == kChooseClaude) [g_page showClaudeMenu];
 }
 
 /// True once after a right click in the sidebar or the inspector.

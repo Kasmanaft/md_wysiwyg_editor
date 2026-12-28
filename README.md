@@ -57,13 +57,15 @@ Code that you copied elsewhere, such as commands from GitHub, becomes a code blo
 | You want to | Do this |
 |---|---|
 | Start a session in Claude Code with this file | **Do it in Claude**, or ⇧⌘↩ |
-| Start a chat with this file | ⌥⇧⌘↩ |
+| Start a chat with this file | **Ask in a Claude chat**, or ⌥⇧⌘↩ |
 | Copy the whole file | The copy button, or ⇧⌘C |
 | Copy a part of it | ⌘C |
 
+The first two are the same button. The arrow beside it switches between them, and the app remembers your choice.
+
 Copied text is Markdown, so headings, lists and code keep their formatting when you paste them into Claude. For apps such as Mail, use **Edit > Copy with Formatting**.
 
-**Do it in Claude** needs the Claude app. It fills in the prompt, and you send it yourself. A file inside a Git project starts the session in that project. If a file is too long for a link, the prompt asks Claude Code to read the file instead.
+This button needs the Claude app. It fills in the prompt, and you send it yourself. A file inside a Git project starts the session in that project. If a file is too long for a link, the prompt asks Claude Code to read the file instead.
 
 ### 3. Put a reply together in Scratch
 

@@ -1,5 +1,14 @@
 size 900,500
-js (window.N = md.here().replace(/\/[^/]*$/, ''), md.go(N + '/Weather widget plan.md'))
+js (window.N = md.here().replace(/\/[^/]*$/, ''), md.go(N + '/Reply about the migration.md'))
+wait 0.8
+press Do it in Claude
+press Choose Claude Code or a Chat
+menu Ask in a Claude chat
+speak Claude
+size 740,500
+speak Ask
+size 900,500
+js md.go(N + '/Weather widget plan.md')
 wait 0.8
 menu Make Text Bigger
 menu Use Dark Appearance

@@ -1,3 +1,11 @@
 
+would open claude://code/new?q=%23%20Reply%20about%20the%20migration%0A%0A1.%20Yes%20to%20the%20new%20table%2C%20but%20keep%20the%20old%20one%20until%20March.%0A2.%20No%20to%20the%20queue.%20A%20nightly%20job%20is%20enough.%0A3.%20I%20don%27t%20understand%20the%20part%20about%20locks.%20Explain%20it%20with%20an%20example.%0A
+menu: ✓ Do it in Claude, Ask in a Claude chat
+Button Ask in a Claude chat
+StaticText Ask in a Claude chat
+Button Choose Claude Code or a Chat
+Button Ask in a Claude chat
+StaticText Ask
+
 not available: Use the Other Appearance
 1

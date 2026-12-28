@@ -18,6 +18,10 @@ extern service Web {
     fn fold(key: [u8], folded: u32) = "web_fold"
     /// A button: one of the numbers below.
     fn command(what: u32) = "web_command"
+    /// Whether the Claude button starts a chat. Otherwise it starts a session in Claude Code.
+    fn asks_chat() -> u32 = "web_asks_chat"
+    /// Where the menu of the Claude button opens.
+    fn claude_at(x: f32, bottom: f32) = "web_claude_at"
     fn finish() = "web_finish"
     fn wants_menu() -> u32 = "web_wants_menu"
     fn menu(path: [u8]) = "web_menu"
@@ -52,6 +56,7 @@ priv const COPY: u32 = 2
 priv const CLAUDE: u32 = 3
 priv const SHOW_SCRATCH: u32 = 4
 priv const NEW: u32 = 5
+priv const CHOOSE_CLAUDE: u32 = 6
 
 @derive(Copy, Eq)
 enum Msg { Open(u64), Fold(u64), Command(u32), Step(i32), Resize(i32), Search, SwitchTheme, ToggleSidebar, Detail(u64), ToggleInspector, News }
@@ -91,6 +96,8 @@ struct State {
     accent: u32 = 0
     /// True while the window is light in a dark system, or the other way around.
     opposite: bool = false
+    /// The Claude button starts a chat.
+    chat: bool = false
     /// The text size in percent.
     size: i32 = 100
     can_shrink: bool = true
@@ -265,6 +272,7 @@ fn refresh(mut s: State) needs { Web } {
     s.dark = Web.is_dark() == 1
     s.accent = Web.accent()
     s.opposite = Web.opposite() == 1
+    s.chat = Web.asks_chat() == 1
     s.size = Web.text_size()
     s.can_shrink = Web.can_resize(-1) == 1
     s.can_grow = Web.can_resize(1) == 1
@@ -325,6 +333,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let chosen = v.style(ui.Style { bg: .Some(ink(s.dark, 0.11)), ..row })
     // The same colour as the page, so that the toolbar and the page look like one sheet.
     let paper = v.style(ui.Style { bg: .Some(tone(s.dark, 0.0)) })
+    // The width for the toolbar, as it would be with the sidebar shown and the inspector hidden.
+    let room = v.width() - (if s.sidebar { sidebar_width(s) } else { 108.0 }) - (if s.inspector { sidebar_width(s) - 32.0 } else { 0.0 })
     v.row("window", ui.Box { h: .Fill }) { mut v =>
         if s.sidebar {
             v.col("sidebar", ui.Box { w: .Fixed(sidebar_width(s)), h: .Fill }) { mut v =>
@@ -368,7 +378,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                 let star = is_favourite(s)
                 icon_button(mut v, tone, s.dark, if star { "star.fill" } else { "star" }, 15.0, if star { "Remove from Favourites" } else { "Add to Favourites" }, .Command(FAVOURITE), ready(file))
                 icon_button(mut v, tone, s.dark, "doc.on.doc", 15.0, "Copy Whole File", .Command(COPY), ready(file))
-                claude_button(mut v, s, file)
+                claude_button(mut v, s, file, room)
                 icon_button(mut v, tone, s.dark, "magnifyingglass", 16.0, "Search", .Search, if s.at.starts_with(SEARCH) { .Set } else { .Ready })
                 icon_button(mut v, tone, s.dark, "textformat.size.smaller", 22.0, "Make Text Smaller", .Resize(-1), ready(s.can_shrink))
                 icon_button(mut v, tone, s.dark, "textformat.size.larger", 23.0, "Make Text Bigger", .Resize(1), ready(s.can_grow))
@@ -382,21 +392,44 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     }
 }
 
-/// The only button with words, because it is the one that leaves the app.
-priv fn claude_button(mut v: ui.View<Msg>, s: State, on: bool) {
+/// The only button with words, because it is the one that leaves the app. The arrow beside the words
+/// opens a menu with the other thing it can do. A narrow window has short words, so that the title fits.
+priv fn claude_button(mut v: ui.View<Msg>, s: State, on: bool, room: f32) {
     let accent = ui.Color.from_rgb(s.accent, if on { 1.0 } else { 0.35 })
-    let look = v.style(ui.Style { radius: 6.0, bg: .Some(tone(s.dark, 0.05)), hover_bg: .Some(tone(s.dark, 0.09)), pressed_bg: .Some(tone(s.dark, 0.14)) })
+    let look = v.style(ui.Style { radius: 6.0, bg: .Some(tone(s.dark, 0.05)) })
+    let part = if on { ui.Style { radius: 6.0, hover_bg: .Some(tone(s.dark, 0.09)), pressed_bg: .Some(tone(s.dark, 0.14)) } } else { ui.Style { radius: 6.0 } }
+    let half = v.style(part)
     let words = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(accent) })
+    let line = v.style(ui.Style { bg: .Some(tone(s.dark, 0.14)) })
+    let name = if s.chat { "Ask in a Claude chat" } else { "Do it in Claude" }
+    let short = if s.chat { "Ask" } else { "Do it" }
     v.spacer("before", .Fixed(4.0), .Fixed(1.0))
-    v.row("claude", ui.Box { w: .Hug, h: .Fixed(28.0), align: .Center, gap: 5.0, pad: ui.Insets.xy(10.0, 0.0), style: look }) { mut v =>
-        if on {
-            v.on_click(.Command(CLAUDE))
-            v.describe(0, "Do It in Claude Code")
+    v.row("claude", ui.Box { w: .Hug, h: .Fixed(28.0), align: .Center, style: look }) { mut v =>
+        v.row("do", ui.Box { w: .Hug, h: .Fill, align: .Center, gap: 5.0, pad: ui.Insets { left: 10.0, top: 0.0, right: 8.0, bottom: 0.0 }, style: half }) { mut v =>
+            if on {
+                v.on_click(.Command(CLAUDE))
+                v.describe(0, name)
+            }
+            v.system_symbol("icon", if s.chat { "bubble.left" } else { "arrow.up.forward.app" }, 16.0, if s.chat { 13.0 } else { 14.0 }, 0, .Color { color: accent })
+            v.text("words", if room >= (if s.chat { 640.0 } else { 600.0 }) { name } else { short }, words)
         }
-        v.system_symbol("icon", "arrow.up.forward.app", 16.0, 14.0, 0, .Color { color: accent })
-        v.text("words", "Do it in Claude", words)
+        v.row("line", ui.Box { w: .Fixed(1.0), h: .Fixed(14.0), style: line }) { mut _v => }
+        v.row("choose", ui.Box { w: .Fixed(22.0), h: .Fill, align: .Center, justify: .Center, style: half }) { mut v =>
+            if on {
+                v.on_click(.Command(CHOOSE_CLAUDE))
+                v.describe(0, "Choose Claude Code or a Chat")
+            }
+            v.system_symbol("icon", "chevron.down", 12.0, 9.0, 0, .Color { color: accent })
+        }
     }
     v.spacer("after", .Fixed(4.0), .Fixed(1.0))
+}
+
+/// Where that button is in the window.
+priv fn claude_id() -> ui.Id {
+    let id = ui.Id.root()
+    for name in ["window", "content", "toolbar", "claude"] { id = ui.Id.child(id, name) }
+    id
 }
 
 /// The column on the right: the outline of the file, and the files it links to.
@@ -505,7 +538,7 @@ pub fn main() -> u8 {
         // The window comes first: macOS can ask whether the app may use the folder, and the question
         // would otherwise stand there alone. The files are read right after.
         let last = ask(4096, { mut into => Web.last_page(mut into) })
-        let s = State { items: [], at: move last, sidebar: Web.sidebar_hidden() == 0, dark: Web.is_dark() == 1, accent: Web.accent() }
+        let s = State { items: [], at: move last, sidebar: Web.sidebar_hidden() == 0, dark: Web.is_dark() == 1, accent: Web.accent(), chat: Web.asks_chat() == 1 }
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
         defer r.close()
         let news: i32 = -1
@@ -534,6 +567,7 @@ pub fn main() -> u8 {
                     if slot.session.scene.surface(PAGE_SLOT) is .Some(p) {
                         Web.place(p.rect.x, p.rect.y, p.rect.w, p.rect.h, if p.visible { 1 } else { 0 })
                     }
+                    if slot.session.scene.rect_of(claude_id()) is .Some(b) { Web.claude_at(b.x, b.y + b.h) }
                     r.restore_slot(ix, move slot)
                 }
             }

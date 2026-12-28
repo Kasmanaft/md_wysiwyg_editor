@@ -69,7 +69,11 @@ void TakeFilesFromFinder(void);
 - (NSString *)handOver:(NSDictionary *)message;
 - (void)doInClaude:(id)s;
 - (void)askInChat:(id)s;
+/// The menu of the button in the toolbar.
+- (void)showClaudeMenu;
 @end
+/// What that button does: "code" or "chat".
+NSString *ClaudeChoice(void);
 /// The address that opens Claude with a prompt that isn't sent yet, or nil if the text is too long for one.
 NSURL *ClaudeLink(NSString *kind, NSString *text, NSString *path, BOOL saved);
 

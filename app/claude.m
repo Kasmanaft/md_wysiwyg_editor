@@ -29,6 +29,10 @@ NSURL *ClaudeLink(NSString *kind, NSString *text, NSString *path, BOOL saved) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"claude://%@?q=%@%@", code ? @"code/new" : @"claude.ai/new", Escaped(text), folder ? [@"&folder=" stringByAppendingString:Escaped(folder)] : @""]];
 }
 
+static NSString *g_choice;
+static NSPoint g_below;
+NSString *ClaudeChoice(void) { return g_choice ?: (g_choice = [[Settings() stringForKey:@"Claude"] isEqual:@"chat"] ? @"chat" : @"code"); }
+
 @implementation Page (Claude)
 
 /// Returns "opened", "copied" if the text is too long for a link, or "missing" without the Claude app.
@@ -48,4 +52,27 @@ NSURL *ClaudeLink(NSString *kind, NSString *text, NSString *path, BOOL saved) {
 
 - (void)doInClaude:(id)s { [self run:@"md.claude(path)" with:@"code"]; }
 - (void)askInChat:(id)s { [self run:@"md.claude(path)" with:@"chat"]; }
+
+/// Choosing only changes the button. It doesn't open Claude yet.
+- (void)chooseClaude:(NSMenuItem *)s {
+    g_choice = s.representedObject;
+    [Settings() setObject:g_choice forKey:@"Claude"];
+    [self tell];
+}
+
+- (void)showClaudeMenu {
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@""];
+    for (NSArray *i in @[ @[ @"Do it in Claude", @"code" ], @[ @"Ask in a Claude chat", @"chat" ] ]) {
+        NSMenuItem *item = [menu addItemWithTitle:i[0] action:@selector(chooseClaude:) keyEquivalent:@""];
+        item.target = self;
+        item.representedObject = i[1];
+        item.state = [i[1] isEqual:ClaudeChoice()];
+    }
+    if (Testing()) { RememberMenu(menu); return; }
+    dispatch_async(dispatch_get_main_queue(), ^{ [menu popUpMenuPositioningItem:nil atLocation:g_below inView:self.web.superview]; });
+}
 @end
+
+/// Where the menu opens: just below the button.
+void web_claude_at(float x, float bottom) { g_below = NSMakePoint(x, g_page.web.superview.bounds.size.height - bottom - 5); }
+uint32_t web_asks_chat(void) { return [ClaudeChoice() isEqual:@"chat"]; }
