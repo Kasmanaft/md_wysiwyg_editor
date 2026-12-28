@@ -1,0 +1,11 @@
+size 900,500
+js (window.N = md.here().replace(/\/[^/]*$/, ''), md.go(N + '/Weather widget plan.md'))
+wait 0.8
+menu Make Text Bigger
+menu Use Dark Appearance
+menu Use Light Appearance
+js (scrollTo(0, 400), 1)
+wait 0.5
+click .ProseMirror h2
+type Last words 
+quit

@@ -1,0 +1,20 @@
+1
+focus: scratch
+["Clear (off)","Save as File (off)","Copy (off)"]
+"1. Yes, but keep the old table\n2. No to the queue:\n\n```js\nretry(3)\n```\n"
+["Clear","Save as File","Copy"]
+copied 70 characters
+"Copied as Markdown"
+would open claude://claude.ai/new?q=1.%20Yes%2C%20but%20keep%20the%20old%20table%0A2.%20No%20to%20the%20queue%3A%0A%0A%60%60%60js%0Aretry%283%29%0A%60%60%60
+
+focus: window
+0
+focus: scratch
+["",""]
+"/Yes, but keep the old table.md"
+"Yes, but keep the old table\n\nNo to the queue:\n\nretry(3)"
+"Something else\n"
+focus: window
+focus: scratch
+""
+"Something else\n"

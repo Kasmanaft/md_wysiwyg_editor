@@ -1,0 +1,29 @@
+
+["Recipe box / Ideas"]
+"/Ideas/Recipe box.md"
+"/Weather widget plan.md"
+"/Ideas/Recipe box.md"
+"/Weather widget plan.md"
+"/Ideas/Recipe box.md"
+"/Weather widget plan.md"
+Button Weather widget plan (chosen)
+Button Hide Recent
+StaticText Recent
+Button Recipe box
+StaticText Recipe box
+Button Show Recent
+StaticText Recent
+Button Hide Recent
+StaticText Recent
+menu: Open, , Add to Favourites, Archive, , Rename…, Move To, , Copy Whole File, Copy Path, Show in Finder, , Move to Trash
+["/Weather widget plan.md",["/Reply about the migration.md"]]
+
+"1 of 11"
+"2 of 11"
+"/Weather widget plan.md"
+["Weather widget plan / Keep the last forecast when there is no network / No network The same, with its age"]
+["/Weather widget plan.md",1]
+
+"/Weather widget plan.md"
+
+["Garden sensor"]

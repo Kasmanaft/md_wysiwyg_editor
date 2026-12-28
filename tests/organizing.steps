@@ -1,0 +1,69 @@
+js (window.file = p => fetch('/file' + encodeURI(p ?? md.here())).then(r => r.ok ? r.text() : null), window.where = () => md.here().split('/').pop(), window.N = md.here().replace(/\/[^/]*$/, ''), window.lib = () => fetch('/app/library.json').then(r => r.json()).then(l => l.map(f => f.path.split('/').pop() + (f.favourite ? '*' : '') + (f.archived ? '-' : '') + (f.opened ? '!' : '')).join(', ')), lib())
+js md.go(N + '/Weather widget plan.md')
+wait 0.7
+menu Add to Favourites
+wait 0.4
+js lib()
+speak Favourites
+speak chosen
+js md.go(N + '/Release checklist.md')
+wait 0.6
+menu Archive
+wait 0.4
+js md.open('$OUT/home/Projects/weather-widget/PLAN.md')
+wait 0.7
+js lib()
+js document.querySelector('.missing')?.textContent ?? 'no missing link'
+js md.go('files:')
+wait 0.6
+js [...document.querySelectorAll('.row')].map(r => [...r.children].map(c => c.textContent).slice(0, 2).join(' | '))
+js md.go('files:archived')
+wait 0.5
+js [...document.querySelectorAll('.row .name')].map(r => r.textContent)
+js md.go('files:$OUT/home/Projects')
+wait 0.5
+js [document.querySelector('.way > div').textContent, [...document.querySelectorAll('.row .name')].map(r => r.textContent)]
+double .row
+wait 0.6
+js [document.querySelector('.way > div').textContent, [...document.querySelectorAll('.row .name')].map(r => r.textContent)]
+double .row
+wait 0.7
+js where()
+js md.go('files:/nothing/here')
+wait 0.5
+js document.querySelector('.nothing').textContent
+js md.go('search:temperature network')
+wait 0.6
+js [...document.querySelectorAll('.hit')].map(h => h.innerText.replace(/\n+/g, ' / '))
+js md.go(N + '/Weather widget plan.md')
+wait 0.7
+answer Weather plan
+menu Rename…
+wait 0.7
+js [where(), document.querySelector('.ProseMirror h1').textContent]
+js file(N + '/Work/Questions for the data model.md')
+menu Ideas
+wait 0.7
+js md.here().slice(N.length)
+js lib()
+answer Later
+menu New Folder…
+wait 0.7
+js md.here().slice(N.length)
+js file(N + '/Work/Questions for the data model.md').then(t => t.split('\n')[2])
+menu Move to Trash
+wait 0.7
+js md.here()
+sh ls "$MD_TRASH"
+js md.go(N + '/Work/Questions for the data model.md')
+wait 0.6
+js document.querySelector('.missing')?.textContent
+js md.open('$OUT/home/Projects/weather-widget/PLAN.md')
+wait 0.6
+answer cancel
+menu Move to Trash
+wait 0.3
+js where()
+sh mv "$MD_ROOT/../../Projects/weather-widget/PLAN.md" "$MD_ROOT/../../Projects/weather-widget/PLAN 2.md"
+wait 1.2
+js lib()

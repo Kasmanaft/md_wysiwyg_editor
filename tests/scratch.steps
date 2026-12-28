@@ -1,0 +1,52 @@
+js (window.N = md.here().replace(/\/[^/]*$/, ''), 1)
+menu Scratch
+wait 1.2
+focus
+in scratch
+js (window.file = () => fetch('/file' + encodeURI(md.here())).then(r => r.ok ? r.text() : null), [...document.querySelectorAll('footer button')].map(b => b.textContent + (b.disabled ? ' (off)' : '')))
+type 1. Yes, but keep the old table
+key return
+type No to the queue:
+key return
+key return
+type ```js 
+type retry(3)
+wait 1.3
+js file()
+js [...document.querySelectorAll('footer button')].map(b => b.textContent + (b.disabled ? ' (off)' : ''))
+click footer .main
+wait 0.3
+js document.querySelector('.toast')?.textContent
+js md.claude('chat')
+menu Scratch
+wait 0.4
+focus
+in main
+js fetch('/app/library.json').then(r => r.json()).then(l => l.filter(f => /Scratch/.test(f.path)).length)
+menu Scratch
+wait 0.4
+in scratch
+focus
+shot $OUT/scratch-dark.png
+click footer button:nth-child(2)
+wait 1.2
+js [document.querySelector('.ProseMirror').textContent, await file()]
+in main
+js md.here().slice(N.length)
+js document.querySelector('.ProseMirror').innerText
+in scratch
+type Something else
+wait 1.3
+js file()
+key a cmd
+in main
+click .ProseMirror
+focus
+in scratch
+click footer button:nth-child(1)
+wait 0.4
+focus
+js file()
+key z cmd
+wait 1.2
+js file()

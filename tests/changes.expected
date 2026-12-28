@@ -1,0 +1,25 @@
+
+["Copy new photos to the disk and check them with a checksum. Claude added this.","no bar"]
+
+"This file was changed by another app | Keep Mine | Use Theirs | Compare"
+"# Photo backup script\n\nCopy new photos to the disk and check them with a checksum.\nClaude added this.\nClaude again.\n"
+
+["Claude added this. Mine.","Claude added this.\nClaude again."]
+
+["no bar","# Photo backup script\n\nCopy new photos to the disk and check them with a checksum.\nClaude added this. Mine.\n"]
+Claude again.
+5
+[true,true]
+1
+["# Photo backup script","","","## From the source","Copy new photos to the disk and check them with a checksum."]
+["h1 Photo backup script","h2 From the source","p Copy new photos to the disk and check them with a checksum. Claude added this. Mine."]
+
+"Claude added this. Mine. And here."
+"# Whole new text\n\nFrom Claude.\n"
+["h1 Photo backup script","h2 From the source","p Copy new photos to the disk and check them with a checksum. Claude added this. Mine. And here."]
+"“Photo backup script” doesn’t exist\nCreate File"
+
+
+"This file was deleted by another app | Keep Mine | Close File"
+
+["no bar","# Release checklist\n\n- [ ] Changelog\n- [ ] Screenshots!\n"]

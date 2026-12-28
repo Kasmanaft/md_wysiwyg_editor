@@ -1,0 +1,50 @@
+js (window.file = p => fetch('/file' + encodeURI(p ?? md.here())).then(r => r.ok ? r.text() : null), window.N = md.here().replace(/\/[^/]*$/, ''), window.put = t => { const e = document.querySelector('.ProseMirror'); e.focus(); getSelection().selectAllChildren(e.lastElementChild); getSelection().collapseToEnd(); document.execCommand('insertText', false, t) }, window.bar = () => document.querySelector('.bar')?.innerText.replace(/\n+/g, ' | ') ?? 'no bar', md.go(N + '/Photo backup script.md'))
+wait 0.7
+sh echo "Claude added this." >> "$MD_ROOT/Photo backup script.md"
+wait 0.8
+js [document.querySelector('.ProseMirror').lastElementChild.textContent, bar()]
+js put(' Mine.')
+sh echo "Claude again." >> "$MD_ROOT/Photo backup script.md"
+wait 1.6
+js bar()
+js file()
+js document.querySelectorAll('.bar button')[2].click()
+wait 0.4
+js [...document.querySelectorAll('.version')].map(v => v.innerText)
+js document.querySelectorAll('.bar button')[0].click()
+wait 0.6
+js Promise.all([bar(), file()])
+sh cat "$MD_SUPPORT"/Backups/*/"$MD_ROOT"/"Photo backup script "*.md | tail -1
+sh cat "$MD_SUPPORT"/Backups/*/"$MD_ROOT"/"Photo backup script.md" | wc -l | tr -d ' '
+menu Show Markdown Source
+wait 0.4
+js [document.querySelector('textarea').value === await file(), document.querySelector('article').hidden]
+js (document.querySelector('textarea').setRangeText('\n## From the source\n', 23, 23), document.querySelector('textarea').dispatchEvent(new Event('input')), 1)
+wait 1.3
+js file().then(t => t.split('\n').slice(0, 5))
+menu Hide Markdown Source
+wait 0.5
+js [...document.querySelectorAll('.ProseMirror > *')].map(e => e.localName + ' ' + e.textContent)
+js put(' And here.')
+wait 1.3
+js file().then(t => t.trim().split('\n').pop())
+menu Show Markdown Source
+wait 0.3
+sh printf '# Whole new text\n\nFrom Claude.\n' > "$MD_ROOT/Photo backup script.md"
+wait 0.8
+js document.querySelector('textarea').value
+menu Hide Markdown Source
+wait 0.8
+js [...document.querySelectorAll('.ProseMirror > *')].map(e => e.localName + ' ' + e.textContent)
+sh rm "$MD_ROOT/Photo backup script.md"
+wait 0.8
+js document.querySelector('.nothing')?.innerText
+js md.go(N + '/Release checklist.md')
+wait 0.6
+js put('!')
+sh rm "$MD_ROOT/Release checklist.md"
+wait 1.6
+js bar()
+js document.querySelectorAll('.bar button')[0].click()
+wait 0.6
+js Promise.all([bar(), file()])

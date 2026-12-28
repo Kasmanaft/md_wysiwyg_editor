@@ -1,0 +1,19 @@
+/// The MD Editor window.
+Package {
+    name: "app"
+    entry: "app.main"
+    deps: [
+        Dep { name: "core", caps: [.Fs, .Clock], allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+        Dep { name: "ui.tokens", source: .Blood }
+    ]
+    ffi: Ffi {
+        symbols: ["web_*", "app_*"]
+        macos: Link {
+            c_sources: ["web_view.m", "files.m", "marks.m", "claude.m", "scratch.m", "settings.m", "testing.m"]
+            c_flags: ["-fobjc-arc"]
+            frameworks: ["Cocoa", "CoreServices", "ImageIO", "Quartz", "UniformTypeIdentifiers", "WebKit"]
+        }
+    }
+}

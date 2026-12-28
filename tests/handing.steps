@@ -1,0 +1,18 @@
+js (window.N = md.here().replace(/\/[^/]*$/, ''), md.go(N + '/Reply about the migration.md'))
+wait 0.7
+js md.copyFile()
+sh true
+js document.querySelector('.toast')?.textContent
+js md.claude('code')
+js md.claude('chat')
+js md.open('$OUT/home/Projects/weather-widget/PLAN.md')
+wait 0.6
+js md.claude('code')
+sh python3 -c "print('# Long\n\n' + 'All of this, please + more. ' * 700)" > "$MD_ROOT/Long.md"
+js md.go(N + '/Long.md')
+wait 0.7
+js md.claude('code')
+js md.claude('chat')
+js document.querySelector('.toast')?.textContent
+js md.go(N + '/Weather widget plan.md')
+wait 0.7

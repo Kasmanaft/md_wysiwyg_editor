@@ -1,0 +1,74 @@
+js (window.N = md.here().replace(/\/[^/]*$/, ''), window.at = () => md.here().replace(N, ''), window.first = () => getSelection().toString(), md.go(N + '/Weather widget plan.md'))
+wait 0.7
+menu Open by Name…
+wait 0.3
+type rec
+wait 0.3
+js [...document.querySelectorAll('[role=option]')].map(o => o.innerText.replace(/\n+/g, ' / '))
+key return
+wait 0.7
+js at()
+key [ cmd
+wait 0.7
+js at()
+key ] cmd
+wait 0.7
+js at()
+key down cmdalt
+wait 0.7
+js at()
+key up cmdalt
+wait 0.7
+js at()
+click 110,184
+wait 0.7
+js at()
+speak chosen
+speak Recent
+speak Recipe
+click 110,130
+wait 0.3
+speak Recent
+speak Recipe
+click 110,130
+wait 0.3
+speak Recent
+right 110,212
+wait 0.3
+menu Add to Favourites
+wait 0.4
+js [at(), await fetch('/app/library.json').then(r => r.json()).then(l => l.filter(f => f.favourite).map(f => f.path.replace(N, '')))]
+js md.go(N + '/Weather widget plan.md')
+wait 0.7
+key f cmd
+wait 0.3
+type the
+wait 0.3
+js document.querySelector('.where').textContent
+key g cmd
+wait 0.2
+js document.querySelector('.where').textContent
+key escape
+wait 0.2
+js at()
+key f shiftcmd
+wait 0.6
+type network
+wait 0.6
+js [...document.querySelectorAll('.hit')].map(h => h.innerText.replace(/\n+/g, ' / '))
+key down
+key return
+wait 0.8
+js [at(), document.querySelectorAll('.ProseMirror').length]
+js md.go('files:')
+wait 0.6
+key down
+key return
+wait 0.7
+js at()
+js md.go('files:')
+wait 0.6
+click input[type=search]
+type gard
+wait 0.4
+js [...document.querySelectorAll('.row .name')].map(r => r.textContent)

@@ -1,0 +1,193 @@
+namespace core
+
+test "only Markdown files and pictures are shown, and only by their full path" {
+    assert can_show("/Users/me/Plan.md") && can_show("/Users/me/.claude/plans/a.MD") && can_show("/Users/me/Desktop/Screenshot 1.png")
+    for path in ["/Users/me/../secret.md", "/Users/me/.ssh/id_rsa", "Plan.md", "/Users//Plan.md", "/etc/passwd", "/Users/me/.md"] { assert !can_show(path) }
+    assert is_page("/a/b.markdown") && !is_page("/a/b.png")
+    assert name_of("/a/v1.2 plan.md") == "v1.2 plan" && folder_of("/a/b.md") == "/a" && folder_of("/b.md") == "/"
+}
+
+/// A folder with one file, and an empty folder for backups.
+fn place(dir: std.test.TempDir, text: str) -> Place needs { std.sys.Fs } fails { std.sys.IoError } {
+    let p = Place { root: "${dir.path()}/Notes", backups: "${dir.path()}/Backups" }
+    std.sys.Fs.make_dir_all("${p.root}/Ideas")?
+    std.sys.write_text(plan(p), text)?
+    p
+}
+fn plan(p: Place) -> str { "${p.root}/Ideas/Plan.md" }
+
+fn today() -> str needs { std.sys.Clock } fails { std.sys.IoError } { std.time.format_date(std.time.local(std.sys.Clock.wall())?.date) }
+
+test "a save never overwrites a file that changed on disk" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        let file = plan(p)
+        save(p, file, "One.\n", "Two.\n")?
+        assert std.sys.Fs.read_text(file)? == "Two.\n"
+        std.sys.write_text(file, "An agent wrote this.\n")?
+        let refused = try { save(p, file, "Two.\n", "Three.\n")?; false } catch { ChangedOnDisk { .. } => true, _ => ? }
+        assert refused
+        assert std.sys.Fs.read_text(file)? == "An agent wrote this.\n"
+        std.sys.Fs.remove(file)?
+        let gone = try { save(p, file, "An agent wrote this.\n", "Three.\n")?; false } catch { ChangedOnDisk { .. } => true, _ => ? }
+        assert gone && !std.sys.Fs.exists(file)?
+        assert std.sys.Fs.list("${p.root}/Ideas")?.is_empty()
+    }
+}
+
+/// An agent that writes to the file in the last moment, right before the files change places.
+layer LateAgent: Swap needs { std.sys.Fs, Renamex } {
+    fn rename(from: str, to: str, how: u32) fails { std.sys.IoError } {
+        if (try std.sys.Fs.read_text(to)).ok() == Option.Some("One.\n") { std.sys.write_text(to, "An agent wrote this.\n")? }
+        provide { SystemSwap } { Swap.rename(from, to, how)? }
+    }
+}
+
+test "a file written in the last moment is not lost" {
+    provide { std.sys.Host, Renamex, LateAgent } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        let refused = try { save(p, plan(p), "One.\n", "Two.\n")?; false } catch { ChangedOnDisk { .. } => true, _ => ? }
+        assert refused && std.sys.Fs.read_text(plan(p))? == "An agent wrote this.\n"
+        assert std.sys.Fs.list("${p.root}/Ideas")?.len() == 1
+    }
+}
+
+/// A disk that can't let two files change places, such as many network and USB disks.
+layer PlainDisk: Swap needs { Renamex } {
+    fn rename(from: str, to: str, how: u32) fails { std.sys.IoError } {
+        if how == SWAP { fail std.sys.io_of(std.os.ENOTSUP, to) }
+        provide { SystemSwap } { Swap.rename(from, to, how)? }
+    }
+}
+
+test "saving also works on a disk that can't swap files" {
+    provide { std.sys.Host, Renamex, PlainDisk } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        save(p, plan(p), "One.\n", "Two.\n")?
+        assert std.sys.Fs.read_text(plan(p))? == "Two.\n" && std.sys.Fs.list("${p.root}/Ideas")?.len() == 1
+        assert std.sys.Fs.read_text("${p.backups}/${today()?}${plan(p)}")? == "One.\n"
+    }
+}
+
+test "saving the same text does not touch the file" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        let before = std.sys.Fs.stat(plan(p))?
+        save(p, plan(p), "One.\n", "One.\n")?
+        let after = std.sys.Fs.stat(plan(p))?
+        assert before.modified == after.modified && before.inode == after.inode
+        assert !std.sys.Fs.exists(p.backups)?
+    }
+}
+
+test "the first change of a day makes a backup, and old backups go" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        let day = std.time.days_from_civil(std.time.local(std.sys.Clock.wall())?.date)
+        let recent = "${p.backups}/${std.time.format_date(std.time.civil_from_days(day - 30))}"
+        let old = "${p.backups}/${std.time.format_date(std.time.civil_from_days(day - 31))}"
+        for d in [recent.clone(), old.clone(), "${p.backups}/My own folder"] { std.sys.Fs.make_dir_all(d)? }
+        save(p, plan(p), "One.\n", "Two.\n")?
+        save(p, plan(p), "Two.\n", "Three.\n")?
+        assert std.sys.Fs.read_text("${p.backups}/${today()?}${plan(p)}")? == "One.\n"
+        assert std.sys.Fs.exists(recent)? && !std.sys.Fs.exists(old)? && std.sys.Fs.exists("${p.backups}/My own folder")?
+    }
+}
+
+test "only Markdown files can be written" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        for name in ["scout.blend", "a.png", "../x.md", "notes", ".zshrc"] {
+            let path = "${p.root}/$name"
+            let refused = try { save(p, path, "", "x")?; false } catch { Refused { .. } => true, _ => ? }
+            let again = try { create(path, "x")?; false } catch { Refused { .. } => true, _ => ? }
+            assert refused && again
+        }
+    }
+}
+
+test "a new file never replaces an existing one" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        let refused = try { create(plan(p), "Two.\n")?; false } catch { Taken { .. } => true, _ => ? }
+        assert refused && std.sys.Fs.read_text(plan(p))? == "One.\n"
+        create("${p.root}/New/Idea.md", "New.\n")?
+        assert std.sys.Fs.read_text("${p.root}/New/Idea.md")? == "New.\n"
+    }
+}
+
+test "a version that is given up is kept beside the backups" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = place(dir, "One.\n")?
+        keep_aside(p, plan(p), "Mine.\n")?
+        keep_aside(p, plan(p), "Mine again.\n")?
+        let kept = std.sys.Fs.list("${p.backups}/${today()?}${p.root}/Ideas")?
+        assert kept.len() == 2 && kept[0].name.starts_with("Plan ") && kept[0].name.ends_with(".md")
+    }
+}
+
+test "the library holds the notes folder and files from elsewhere, with their marks" {
+    provide { std.sys.Host } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let root = "${dir.path()}/Notes"
+        for sub in ["Notes/Ideas", "Notes/.git", "Notes/node_modules", "Project"] { std.sys.Fs.make_dir_all("${dir.path()}/$sub")? }
+        for file in ["Notes/B.md", "Notes/a.md", "Notes/a.png", "Notes/.hidden.md", "Notes/Ideas/C.md", "Notes/.git/D.md", "Notes/node_modules/README.md", "Project/PLAN.md", "Project/OTHER.md"] { std.sys.write_text("${dir.path()}/$file", "12345")? }
+        let marks = read_marks("$root/B.md\t0\tF\n${dir.path()}/Project/PLAN.md\t77\tA\n${dir.path()}/Project/Gone.md\t5\t\nnonsense\n")
+        assert marks.len() == 3
+        let seen: Vec<str> = []
+        for f in library(root, marks) { seen.push("${name_of(f.path)}${if f.favourite { "*" } else { "" }}${if f.archived { "-" } else { "" }}${f.opened}") }
+        assert std.text.join(seen, " ") == "a0 B*0 C0 PLAN-77"
+        assert library("${dir.path()}/Nothing", []).is_empty()
+        let inside: Vec<str> = []
+        for e in browse(root, marks)? { inside.push("${name_of(e.path)}${if e.folder { "/" } else { "" }}") }
+        assert std.text.join(inside, " ") == "Ideas/ a B"
+    }
+}
+
+fn file(name: str, changed: i64) -> File { File { path: "/n/$name.md", size: 1, changed, opened: 0, favourite: false, archived: false } }
+
+test "the sidebar shows favourites, a week of recent files, and months" {
+    provide { std.sys.Host } {
+        // Noon on 15 December 2026, so that the month is the same in every time zone.
+        let now: i64 = 1_797_336_000_000
+        let files: Vec<File> = [
+            file("today", now - 1000),
+            file("last week", now - 6 * DAY),
+            file("ten days", now - 10 * DAY),
+            file("november", now - 30 * DAY),
+            file("also november", now - 25 * DAY),
+            File { favourite: true, ..file("star", now) },
+            File { favourite: true, archived: true, ..file("old star", now) },
+            File { archived: true, ..file("archived", now) },
+            File { opened: now - 500, ..file("opened again", now - 400 * DAY) },
+        ]
+        let seen: Vec<str> = []
+        for part in sections(files, now)? {
+            let names: Vec<str> = []
+            for f in part.files { names.push(name_of(f.path)) }
+            seen.push("${part.key} ${part.name}: ${std.text.join(names, ", ")}")
+        }
+        assert std.text.join(seen, " | ") == "favourites Favourites: star | recent Recent: opened again, today, last week | 2026-12 December 2026: ten days | 2026-11 November 2026: also november, november"
+        let many: Vec<File> = []
+        for i in 0..15 { many.push(file("n$i", now - i.to_i64() * 1000)) }
+        let parts = sections(many, now)?
+        assert parts.len() == 2 && parts[0].files.len() == MOST_RECENT && parts[1].files.len() == 5 && name_of(parts[1].files[0].path) == "n10"
+    }
+}

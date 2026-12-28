@@ -1,0 +1,154 @@
+/// The files the app knows: everything in the notes folder, and files from elsewhere that were opened.
+namespace core
+
+/// A Markdown file.
+@derive(std.Json)
+pub struct File {
+    pub path: str
+    pub size: u64
+    /// When it last changed, in milliseconds since 1970.
+    pub changed: i64
+    /// When it was last opened from outside the sidebar, or 0.
+    pub opened: i64
+    pub favourite: bool
+    pub archived: bool
+}
+
+/// What the app remembers about a file. The file itself holds none of this.
+pub struct Mark {
+    pub path: str
+    pub opened: i64
+    pub favourite: bool
+    pub archived: bool
+}
+
+/// Reads marks from lines of a path, a time, and the letters F and A, with tabs between them.
+pub fn read_marks(text: str) -> Vec<Mark> {
+    let marks: Vec<Mark> = []
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() != 3 || !is_page(parts[0]) { continue }
+        marks.push(Mark { path: parts[0].clone(), opened: (try std.num.parse_i64(parts[1])).ok() ?? 0, favourite: parts[2].contains("F"), archived: parts[2].contains("A") })
+    }
+    marks
+}
+
+/// A folder this big is not a folder of notes, and reading all of it would take too long.
+priv const MOST_FILES: u64 = 5000
+
+/// Folders that hold other people's files, or that Finder shows as one file.
+fn is_closed(name: str) -> bool { name.starts_with(".") || name == "node_modules" || name.contains(".app") || name.contains("library") }
+
+fn file_at(path: str, marks: Vec<Mark>, at: Map<str, u64>) -> Option<File> needs { std.sys.Fs } {
+    // Another app can remove a file at any moment.
+    let .Some(st) = (try std.sys.Fs.stat(path)).ok() else { return .None }
+    let f = File { path: path.clone(), size: st.len, changed: st.modified.ns / 1_000_000, opened: 0, favourite: false, archived: false }
+    if at.lookup(path) is .Some(i) {
+        f.opened = marks[i].opened
+        f.favourite = marks[i].favourite
+        f.archived = marks[i].archived
+    }
+    .Some(move f)
+}
+
+fn places(marks: Vec<Mark>) -> Map<str, u64> {
+    let at: Map<str, u64> = Map.new()
+    for i in 0..marks.len() { at.insert(marks[i].path.clone(), i) }
+    at
+}
+
+fn add(dir: str, marks: Vec<Mark>, at: Map<str, u64>, mut files: Vec<File>) needs { std.sys.Fs } {
+    // A folder that can't be read is left out. The rest is still shown.
+    let .Some(entries) = (try std.sys.Fs.list(dir)).ok() else { return }
+    entries.sort_by { a, b => a.name.lower().cmp(b.name.lower()) }
+    for e in entries {
+        if files.len() >= MOST_FILES { return }
+        let path = "$dir/${e.name}"
+        if e.name.starts_with(".") || e.kind is .Dir || !is_page(path) { continue }
+        if file_at(path, marks, at) is .Some(f) { files.push(f.clone()) }
+    }
+    for e in entries { if e.kind is .Dir && !is_closed(e.name) { add("$dir/${e.name}", marks, at, mut files) } }
+}
+
+/// Lists every known file. A notes folder that doesn't exist is empty.
+pub fn library(root: str, marks: Vec<Mark>) -> Vec<File> needs { std.sys.Fs } {
+    let files: Vec<File> = []
+    let at = places(marks)
+    add(root, marks, at, mut files)
+    for m in marks {
+        if m.path.starts_with("$root/") { continue }
+        if file_at(m.path, marks, at) is .Some(f) { files.push(f.clone()) }
+    }
+    files
+}
+
+/// Something in a folder on disk, for browsing: another folder or a Markdown file.
+@derive(std.Json)
+pub struct Entry {
+    pub path: str
+    pub folder: bool
+    pub size: u64
+    pub changed: i64
+    pub favourite: bool
+    pub archived: bool
+}
+
+/// The folders and Markdown files directly inside a folder, folders first.
+pub fn browse(dir: str, marks: Vec<Mark>) -> Vec<Entry> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let entries = std.sys.Fs.list(dir)?
+    entries.sort_by { a, b => a.name.lower().cmp(b.name.lower()) }
+    let base = if dir == "/" { "" } else { dir }
+    let at = places(marks)
+    let out: Vec<Entry> = []
+    for e in entries { if e.kind is .Dir && !is_closed(e.name) { out.push(Entry { path: "$base/${e.name}", folder: true, size: 0, changed: 0, favourite: false, archived: false }) } }
+    for e in entries {
+        let path = "$base/${e.name}"
+        if e.name.starts_with(".") || e.kind is .Dir || !is_page(path) { continue }
+        if file_at(path, marks, at) is .Some(f) { out.push(Entry { path: f.path.clone(), folder: false, size: f.size, changed: f.changed, favourite: f.favourite, archived: f.archived }) }
+    }
+    out
+}
+
+/// A part of the sidebar.
+pub struct Section {
+    /// `favourites`, `recent`, or a month such as `2026-12`.
+    pub key: str
+    /// As shown, such as `December 2026`.
+    pub name: str
+    pub files: Vec<File>
+}
+
+pub const RECENT_DAYS: i64 = 7
+pub const MOST_RECENT: u64 = 10
+priv const DAY: i64 = 86_400_000
+
+/// When someone last did something with a file.
+fn used(f: File) -> i64 { std.num.max(f.changed, f.opened) }
+
+/// Favourites, then what was used in the last week, then one part for each month. Every file is in
+/// only one of them, and an archived file is in none.
+pub fn sections(files: Vec<File>, now: i64) -> Vec<Section> needs { std.sys.Clock } fails { std.sys.IoError } {
+    let favourites: Vec<File> = []
+    let rest: Vec<File> = []
+    for f in files {
+        if f.archived { continue }
+        if f.favourite { favourites.push(f.clone()) } else { rest.push(f.clone()) }
+    }
+    favourites.sort_by { a, b => name_of(a.path).lower().cmp(name_of(b.path).lower()) }
+    rest.sort_by { a, b => used(b).cmp(used(a)) }
+    let recent: Vec<File> = []
+    let older: Vec<File> = []
+    for f in rest { if recent.len() < MOST_RECENT && now - used(f) < RECENT_DAYS * DAY { recent.push(f.clone()) } else { older.push(f.clone()) } }
+    older.sort_by { a, b => b.changed.cmp(a.changed) }
+    let out: Vec<Section> = []
+    if !favourites.is_empty() { out.push(Section { key: "favourites", name: "Favourites", files: move favourites }) }
+    if !recent.is_empty() { out.push(Section { key: "recent", name: "Recent", files: move recent }) }
+    for f in older {
+        let date = std.time.local(std.time.Timestamp { ns: f.changed * 1_000_000 })?.date
+        let key = std.time.format_date(date)[..7].clone()
+        if out.is_empty() || out[out.len() - 1].key != key { out.push(Section { key: move key, name: "${std.time.month_long(date.month)} ${date.year}", files: [] }) }
+        let last = out.len() - 1
+        out[last].files.push(f.clone())
+    }
+    out
+}

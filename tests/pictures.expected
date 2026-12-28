@@ -1,0 +1,6 @@
+
+["# Reply about the migration\n\n1. Yes to the new table, but keep the old one until March.\n2. No to the queue. A nightly job is enough.\n3. I don't understand the part about locks. Explain it with an example.\n\n![Plain](TMP/pictures/plain.png)\n",[0,1240,0]]
+1
+["# Reply about the migration\n\n![Pasted TIME](<~/Documents/Markdown/Pictures/Pasted TIME.png>)\n\n1. Yes to the new table, but keep the old one until March.\n2. No to the queue. A nightly job is enough.\n3. I don't understand the part about locks. Explain it with an example.\n\n![Plain](TMP/pictures/plain.png)\n",[0,1240,0,0,1240,0]]
+1
+false

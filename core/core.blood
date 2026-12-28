@@ -1,0 +1,61 @@
+/// Which files the app may show. A path is always a full one, such as `/Users/me/Documents/Plan.md`.
+namespace core
+
+priv const PAGES: [str; 2] = [".md", ".markdown"]
+priv const PICTURES: [str; 11] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".tiff", ".tif", ".bmp", ".avif", ".svg"]
+
+fn ends_with_any(path: str, endings: [str]) -> bool {
+    let low = path.lower()
+    for ending in endings { if low.ends_with(ending) { return true } }
+    false
+}
+
+/// True for a full path that leads straight to its file.
+fn is_whole(path: str) -> bool {
+    let parts = path.split("/")
+    if parts.len() < 2 || parts[0] != "" { return false }
+    for i in 1..parts.len() { if parts[i] == "" || parts[i] == "." || parts[i] == ".." { return false } }
+    true
+}
+
+/// A Markdown file. The app writes nothing else.
+pub fn is_page(path: str) -> bool { is_whole(path) && name_of(path) != "" && ends_with_any(path, PAGES) }
+
+/// Only Markdown files and pictures are ever given to the web view.
+pub fn can_show(path: str) -> bool { is_page(path) || is_whole(path) && ends_with_any(path, PICTURES) }
+
+/// The part of a path after the last slash, without its ending.
+pub fn name_of(path: str) -> str {
+    let parts = path.split("/")
+    let file = parts[parts.len() - 1]
+    let bits = file.split(".")
+    if bits.len() < 2 { return file.clone() }
+    file[..file.len() - bits[bits.len() - 1].len() - 1].clone()
+}
+
+/// The folder that holds a file or a folder.
+pub fn folder_of(file: str) -> str {
+    let parts = file.split("/")
+    let last = parts[parts.len() - 1].len()
+    if file.len() <= last + 1 { return "/" }
+    file[..file.len() - last - 1].clone()
+}
+
+/// The content type of a file the page may load.
+pub fn mime(path: str) -> str {
+    let low = path.lower()
+    if ends_with_any(low, PAGES) { "text/markdown; charset=utf-8" }
+    else if low.ends_with(".png") { "image/png" }
+    else if low.ends_with(".jpg") || low.ends_with(".jpeg") { "image/jpeg" }
+    else if low.ends_with(".gif") { "image/gif" }
+    else if low.ends_with(".webp") { "image/webp" }
+    else if low.ends_with(".heic") { "image/heic" }
+    else if low.ends_with(".tiff") || low.ends_with(".tif") { "image/tiff" }
+    else if low.ends_with(".bmp") { "image/bmp" }
+    else if low.ends_with(".avif") { "image/avif" }
+    else if low.ends_with(".svg") { "image/svg+xml" }
+    else if low.ends_with(".html") { "text/html; charset=utf-8" }
+    else if low.ends_with(".css") { "text/css; charset=utf-8" }
+    else if low.ends_with(".js") { "text/javascript; charset=utf-8" }
+    else { "application/octet-stream" }
+}

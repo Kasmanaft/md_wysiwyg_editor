@@ -1,0 +1,11 @@
+
+public.utf8-plain-text, NSStringPboardType, com.apple.WebKit.custom-pasteboard-data: # Weather widget plan\n\nThe widget shows **today only**. A week of icons is what every other widget does, and nobody reads it.\n\n![Screenshot](<~/Desktop/Screenshot TIME PM.png>)\n\n## What to change\n\n- [x] Remove the row with the five days\n- [ ] Show the *feels like* temperature when it differs by more than 3°\n- [ ] Keep the last forecast when there is no network\n\n## How the data looks\n\n```json\n{ "now": -4, "feelsLike": -11, "sky": "snow" }\n```\n\n| State      | What it shows              |\n| ---------- | -------------------------- |\n| Loading    | The last forecast, greyed  |\n| No network | The same, with its age     |\n\n> Don't add settings. If something needs a setting, ask me first.
+public.utf8-plain-text, NSStringPboardType, public.html, Apple HTML pasteboard type, com.apple.WebKit.custom-pasteboard-data: # Weather widget plan\n\nThe widget shows **today only**. A week of icons is what every other widget does, and nobody reads it.\n\n![Screenshot](<~/Desktop/Screenshot TIME PM.png>)\n\n## What to change\n\n- [x] Remove the row with the five days\n- [ ] Show the *feels like* temperature when it differs by more than 3°\n- [ ] Keep the last forecast when there is no network\n\n## How the data looks\n\n```json\n{ "now": -4, "feelsLike": -11, "sky": "snow" }\n```\n\n| State      | What it shows              |\n| ---------- | -------------------------- |\n| Loading    | The last forecast, greyed  |\n| No network | The same, with its age     |\n\n> Don't add settings. If something needs a setting, ask me first.
+1
+public.utf8-plain-text, NSStringPboardType, com.apple.WebKit.custom-pasteboard-data: Show the *feels like* temperature when it differs by more than 3°
+"# From another file\n\nShow the *feels like* temperature when it differs by more than 3°\n"
+copied 87 characters
+public.utf8-plain-text, NSStringPboardType: # From another file\n\nShow the *feels like* temperature when it differs by more than 3°\n
+""
+public.utf8-plain-text, NSStringPboardType, com.apple.WebKit.custom-pasteboard-data: # From another file\n\nShow the *feels like* temperature when it differs by more than 3°
+"# From another file\n\nShow the *feels like* temperature when it differs by more than 3°\n"

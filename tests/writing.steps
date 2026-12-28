@@ -1,0 +1,54 @@
+js (window.file = p => fetch('/file' + encodeURI(p ?? md.here())).then(r => r.ok ? r.text() : null), window.where = () => md.here().split('/').pop(), where())
+key n cmd
+wait 0.6
+js [where(), document.querySelector('.ProseMirror').innerHTML.slice(0, 4)]
+type My first plan
+wait 1.3
+js Promise.all([where(), file()])
+key return
+type Some words
+wait 1.3
+js Promise.all([where(), file()])
+type  and more
+wait 1.3
+js Promise.all([where(), file(), document.activeElement.className.includes('ProseMirror')])
+key return
+type ```js 
+type const a = 1
+key return
+type run(a)
+wait 1.3
+js file()
+js document.querySelector('.language').value
+key down
+type After the code
+wait 1.3
+js file()
+js (getSelection().selectAllChildren(document.querySelectorAll('.ProseMirror p')[0]), 'selected')
+wait 0.3
+js [...document.querySelectorAll('.format button:not([hidden])')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' ')
+click .format .codeblock
+wait 1.3
+js file()
+key z cmd
+wait 1.3
+js file()
+key n cmd
+wait 0.6
+js where()
+key n cmd
+wait 0.4
+js md.newFile()
+wait 0.4
+type My first plan
+key return
+wait 1.4
+js where()
+sh ls "$MD_ROOT" | grep first
+answer Better name
+menu Rename…
+wait 0.6
+js Promise.all([where(), file()])
+type Still here
+wait 1.3
+js file()

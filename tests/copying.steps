@@ -1,0 +1,34 @@
+js (window.N = md.here().replace(/\/[^/]*$/, ''), window.file = () => fetch('/file' + encodeURI(md.here())).then(r => r.ok ? r.text() : null), md.go(N + '/Weather widget plan.md'))
+wait 0.7
+click .ProseMirror p
+key a cmd
+key c cmd
+wait 0.3
+clipboard
+menu Copy with Formatting
+wait 0.3
+clipboard
+js (getSelection().selectAllChildren(document.querySelector('.ProseMirror li:nth-child(2)')), 1)
+wait 0.2
+key c cmd
+wait 0.3
+clipboard
+key n cmd
+wait 0.6
+type From another file
+key return
+key v cmd
+wait 1.4
+js file()
+menu Copy Whole File
+wait 0.3
+clipboard
+key x cmd
+key a cmd
+key x cmd
+wait 1.4
+js file()
+clipboard
+key v cmd
+wait 1.4
+js file()

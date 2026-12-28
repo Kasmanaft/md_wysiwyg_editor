@@ -1,0 +1,40 @@
+"How I like my reviews.md, Old blog design.md, Photo backup script.md, Release checklist.md, Reply about the migration.md, Weather widget plan.md, Garden sensor.md, Recipe box.md, Invoice template.md, Questions for the data model.md"
+
+"How I like my reviews.md, Old blog design.md, Photo backup script.md, Release checklist.md, Reply about the migration.md, Weather widget plan.md*, Garden sensor.md, Recipe box.md, Invoice template.md, Questions for the data model.md"
+Button Hide Favourites
+StaticText Favourites
+Button Remove from Favourites
+Button Weather widget plan (chosen)
+
+
+"How I like my reviews.md, Old blog design.md, Photo backup script.md, Release checklist.md-, Reply about the migration.md, Weather widget plan.md*, Garden sensor.md, Recipe box.md, Invoice template.md, Questions for the data model.md, PLAN.md!"
+"no missing link"
+
+["Weather widget plan★ | Notes","Reply about the migration | Notes","PLAN | ~/Projects/weather-widget","Questions for the data model | Work","Recipe box | Ideas","Release checklistArchived | Notes","How I like my reviews | Notes","Garden sensor | Ideas","Photo backup script | Notes","Invoice template | Work","Old blog design | Notes"]
+
+["Release checklistArchived"]
+
+["Home›Projects",["weather-widget"]]
+["Home›Projects›weather-widget",["PLAN"]]
+"PLAN.md"
+
+"“/nothing/here” can’t be opened"
+
+["Weather widget plan / Show the feels like temperature when it differs by more than 3° / Keep the last forecast when there is no network / No network The same, with its age"]
+
+question: Rename “Weather widget plan”
+["Weather plan.md","Weather plan"]
+"# Questions for the data model\n\nCan one order have two addresses? See [the plan](../Weather%20plan.md).\n"
+"/Ideas/Weather plan.md"
+"How I like my reviews.md, Old blog design.md, Photo backup script.md, Release checklist.md-, Reply about the migration.md, Garden sensor.md, Recipe box.md, Weather plan.md*, Invoice template.md, Questions for the data model.md, PLAN.md!"
+question: New Folder “Weather plan” moves into it.
+"/Later/Weather plan.md"
+"Can one order have two addresses? See [the plan](../Later/Weather%20plan.md)."
+"files:"
+Weather plan.md
+
+"the plan"
+
+question: Move “PLAN” to the Trash? It is in “~/Projects/weather-widget”, not in your notes folder.
+"PLAN.md"
+"How I like my reviews.md, Old blog design.md, Photo backup script.md, Release checklist.md-, Reply about the migration.md, Garden sensor.md, Recipe box.md, Invoice template.md, Questions for the data model.md, PLAN 2.md!"

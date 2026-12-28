@@ -1,0 +1,159 @@
+namespace core
+
+const GATES: str = "/Pages/Technology/Star gates.md"
+const SCOUT: str = "/Pages/Ships/Scout.md"
+
+/// A page with every kind of link, and with addresses in code that must not change.
+const LINKS: str = "# Scout\n\nSee [Star gates](../Technology/Star%20gates.md), [the gate](../Technology/Star%20gates.md#size \"Gate\") and `[Star gates](../Technology/Star%20gates.md)`.\n\n| Part | Page |\n|:--|--:|\n| Ring   | [Star gates](../Technology/Star%20gates.md) |\n| `[a](../Technology/Star%20gates.md)` | [b](<../Technology/Star gates.md>) and [c](Lander.md) |\n\n> - Quoted [Star\n>   gates](../Technology/Star%20gates.md), ![x](../../Pictures/a%20(1).png)\n\n```\n[Star gates](../Technology/Star%20gates.md)\n[code]: ../Technology/Star%20gates.md\n```\n\n[![Star gates](../../Pictures/a.png)](../Technology/Star%20gates.md) and [by name][gate], caf\u{e9} [web](https://example.com/Star%20gates.md).\n\n[gate]: ../Technology/Star%20gates.md \"Gate\"\n"
+
+test "renaming a page changes only the links to it" {
+    let new = relinked(LINKS, SCOUT, SCOUT, Move { from: GATES, to: "/Pages/Technology/Jump gates.md" })
+    let want = std.text.replace(LINKS, "Star%20gates.md", "Jump%20gates.md")
+    want = std.text.replace(want, "<../Technology/Star gates.md>", "<../Technology/Jump%20gates.md>")
+    want = std.text.replace(want, "[Star gates](../Technology/Jump%20gates.md)", "[Jump gates](../Technology/Jump%20gates.md)")
+    // Code and web addresses keep the old name.
+    want = std.text.replace(want, "`[Jump gates](../Technology/Jump%20gates.md)`", "`[Star gates](../Technology/Star%20gates.md)`")
+    want = std.text.replace(want, "`[a](../Technology/Jump%20gates.md)`", "`[a](../Technology/Star%20gates.md)`")
+    want = std.text.replace(want, "```\n[Jump gates](../Technology/Jump%20gates.md)\n[code]: ../Technology/Jump%20gates.md\n```", "```\n[Star gates](../Technology/Star%20gates.md)\n[code]: ../Technology/Star%20gates.md\n```")
+    want = std.text.replace(want, "example.com/Jump%20gates.md", "example.com/Star%20gates.md")
+    assert new == want
+    for link in links(new) { assert target(SCOUT, link) != Option.Some(GATES.clone()) }
+    assert relinked(new, SCOUT, SCOUT, Move { from: "/Pages/Technology/Jump gates.md", to: GATES }) == std.text.replace(LINKS, "<../Technology/Star gates.md>", "<../Technology/Star%20gates.md>")
+}
+
+test "a page that moves keeps all its own links working" {
+    let now = "/Pages/Scout (old) \u{e9}.md"
+    let new = relinked(LINKS, SCOUT, now, Move { from: SCOUT, to: now.clone() })
+    let before = links(LINKS)
+    let after = links(new)
+    assert before.len() == after.len()
+    for i in 0..before.len() { assert target(SCOUT, before[i]) == target(now, after[i]) }
+    assert new.starts_with("# Scout (old) \u{e9}\n\nSee [Star gates](Technology/Star%20gates.md), [the gate](Technology/Star%20gates.md#size \"Gate\")")
+    assert relinked("# Other title\n", SCOUT, now, Move { from: SCOUT, to: now.clone() }) == "# Other title\n"
+    assert relinked("\u{feff}# Scout\r\n\r\nText [me](Scout.md).\r\n", SCOUT, "/Pages/Ships/A [b].md", Move { from: SCOUT, to: "/Pages/Ships/A [b].md" }) == "\u{feff}# A \\[b\\]\r\n\r\nText [me](A%20%5Bb%5D.md).\r\n"
+}
+
+test "an address leads from one page to another" {
+    assert relative("/Pages/Home.md", GATES) == "Technology/Star%20gates.md"
+    assert relative(GATES, "/Pages/Home.md") == "../Home.md"
+    assert relative(SCOUT, "/Pictures/a (1).png") == "../../Pictures/a%20%281%29.png"
+    assert relative(SCOUT, "/Pages/Ships/Lander.md") == "Lander.md"
+    assert target(SCOUT, relative(SCOUT, "/Pages/\u{e9}t\u{e9}/A%B #1?.md")) == Option.Some("/Pages/\u{e9}t\u{e9}/A%B #1?.md")
+}
+
+test "links are read from text, lists, tables and pictures, but not from code" {
+    let page = "# A [b](b.md)\n\n- one [c](../c%20d.md)\n\n| x | y |\n|---|---|\n| [`e`](e.blend) | ![f](f.png) |\n\n`[no](no.md)`\n\n```\n[no](no.md)\n```\n"
+    assert std.text.join(links(page), " ") == "b.md ../c%20d.md e.blend f.png"
+}
+
+test "only a relative link depends on where its page is" {
+    assert target(SCOUT, "../Technology/Star%20gates.md") == Option.Some(GATES.clone())
+    assert target(SCOUT, "../../Pictures/a.png#x") == Option.Some("/Pictures/a.png")
+    for link in ["../../../../etc/passwd", "https://example.com/a.md", "#size", "/Users/me/a.png", "~/Desktop/a.png", "file:///a.png"] { assert target(SCOUT, link) is .None }
+    let shot = "# Scout\n\n![Screenshot](<~/Desktop/Screenshot 1.png>)\n"
+    assert relinked(shot, SCOUT, "/Elsewhere/Scout.md", Move { from: SCOUT, to: "/Elsewhere/Scout.md" }) == shot
+}
+
+/// A folder in which three pages link to "Star gates".
+fn gates(dir: std.test.TempDir) -> Place needs { std.sys.Fs } fails { std.sys.IoError } {
+    let p = place(dir, "One.\n")?
+    for sub in ["Technology", "Ships"] { std.sys.Fs.make_dir_all("${p.root}/Pages/$sub")? }
+    std.sys.write_text("${p.root}$SCOUT", LINKS)?
+    std.sys.write_text("${p.root}$GATES", "# Star gates\n\nBack [home](../Home.md), or [here](Star%20gates.md).\n")?
+    std.sys.write_text("${p.root}/Pages/Home.md", "# Home\n\n- [Star gates](Technology/Star%20gates.md)\n")?
+    std.sys.write_text("${p.root}/Pages/Alone.md", "# Alone\n\nNo links, only Star gates.\n")?
+    p
+}
+
+test "moving a file updates the links to it" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = gates(dir)?
+        let alone = std.sys.Fs.stat("${p.root}/Pages/Alone.md")?
+        let to = "${p.root}/Pages/New group/Jump gates.md"
+        assert move_page(p, "${p.root}$GATES", to)?.is_empty()
+        assert !std.sys.Fs.exists("${p.root}$GATES")?
+        assert std.sys.Fs.read_text(to)? == "# Jump gates\n\nBack [home](../Home.md), or [here](Jump%20gates.md).\n"
+        assert std.sys.Fs.read_text("${p.root}/Pages/Home.md")? == "# Home\n\n- [Jump gates](New%20group/Jump%20gates.md)\n"
+        assert std.sys.Fs.stat("${p.root}/Pages/Alone.md")?.inode == alone.inode
+        // The files that changed are in the backups.
+        assert std.sys.Fs.read_text("${p.backups}/${today()?}${p.root}/Pages/Home.md")? == "# Home\n\n- [Star gates](Technology/Star%20gates.md)\n"
+        // Only capital letters change.
+        assert move_page(p, to, "${p.root}/Pages/New group/JUMP gates.md")?.is_empty()
+        let names = std.sys.Fs.list("${p.root}/Pages/New group")?
+        assert names.len() == 1 && names[0].name == "JUMP gates.md"
+        assert std.sys.Fs.read_text("${p.root}/Pages/Home.md")?.contains("[JUMP gates](New%20group/JUMP%20gates.md)")
+    }
+}
+
+test "a file never moves onto another one or becomes something else" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = gates(dir)?
+        let from = "${p.root}$GATES"
+        let taken = try { let _ = move_page(p, from, "${p.root}$SCOUT")?; false } catch { Taken { .. } => true, _ => ? }
+        assert taken && std.sys.Fs.read_text("${p.root}$SCOUT")? == LINKS && std.sys.Fs.exists(from)?
+        for to in ["/Pages/../x.md", "/Pages/x.html", "/Pages/.md", "/Pages/x"] {
+            let refused = try { let _ = move_page(p, from, "${p.root}$to")?; false } catch { Refused { .. } => true, _ => ? }
+            assert refused
+        }
+        assert std.sys.Fs.read_text("${p.root}/Pages/Home.md")? == "# Home\n\n- [Star gates](Technology/Star%20gates.md)\n"
+    }
+}
+
+/// An agent that adds a line to Home the first two times it is about to change.
+layer BusyAgent: Swap needs { std.sys.Fs, Renamex } {
+    fn rename(from: str, to: str, how: u32) fails { std.sys.IoError } {
+        if to.ends_with("/Home.md") && !from.ends_with("/Home.md") {
+            let text = (try std.sys.Fs.read_text(to)).ok() ?? ""
+            if text.split("Agent").len() < 3 { std.sys.write_text(to, "${text}Agent [gates](Technology/Star%20gates.md)\n")? }
+        }
+        provide { SystemSwap } { Swap.rename(from, to, how)? }
+    }
+}
+
+test "links that an agent adds during a move are updated too" {
+    provide { std.sys.Host, Renamex, BusyAgent } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = gates(dir)?
+        assert move_page(p, "${p.root}$GATES", "${p.root}/Pages/Technology/Jump gates.md")?.is_empty()
+        let home = std.sys.Fs.read_text("${p.root}/Pages/Home.md")?
+        assert home.split("Agent [gates](Technology/Jump%20gates.md)").len() == 3 && !home.contains("Star")
+    }
+}
+
+test "a pasted picture never replaces another" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let to = "${dir.path()}/Pictures"
+        assert add_picture(to, "Pasted", [1, 2])? == "$to/Pasted.png"
+        assert add_picture(to, "Pasted", [3])? == "$to/Pasted 2.png"
+        assert std.sys.Fs.read("$to/Pasted.png")? == [1, 2] && std.sys.Fs.list(to)?.len() == 2
+        for name in [".a", "../a", "a/b"] {
+            let refused = try { let _ = add_picture(to, name, [1])?; false } catch { Refused { .. } => true, _ => ? }
+            assert refused
+        }
+    }
+}
+
+test "search finds words in names, text and tables, but not in addresses" {
+    provide { std.sys.Host, Renamex, SystemSwap } {
+        let dir = std.test.TempDir.with_prefix("mdeditor")?
+        defer std.test.TempDir.close_quiet(move dir)
+        let p = gates(dir)?
+        let files = library(p.root, [])
+        let hits = search(files, " STAR  gate ")
+        let names: Vec<str> = []
+        for h in hits { names.push(name_of(h.path)) }
+        assert std.text.join(names, ", ") == "Star gates, Alone, Home, Scout"
+        assert hits[0].lines.is_empty()
+        assert search(files, "ring star").len() == 1 && search(files, "ring star")[0].lines[0].contains("Star gates")
+        assert search(files, "example.com").is_empty()
+        assert search(files, "  ").is_empty() && search(files, "zebra").is_empty()
+        assert search(files, "only star")[0].lines == ["No links, only Star gates."]
+    }
+}
