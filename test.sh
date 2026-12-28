@@ -13,7 +13,8 @@ blood=${BLOOD:-$(command -v blood || echo ~/.blood/bin/blood)}
 [[ -n ${BLOOD_LIBLLVM:-} ]] || for lib in /opt/homebrew/opt/llvm@20/lib/libLLVM.dylib(N); do export BLOOD_LIBLLVM=$lib; done
 tmp=$(cd "$(mktemp -d)" && pwd -P)
 settings=md-editor-test-$$
-trap 'rm -rf "$tmp"; defaults delete $settings 2>/dev/null; rm -f ~/Library/Preferences/$settings.plist' EXIT
+# One test takes away the right to write in its own folder.
+trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"; defaults delete $settings 2>/dev/null; rm -f ~/Library/Preferences/$settings.plist' EXIT
 
 $blood test core
 [[ -d editor/node_modules ]] || (cd editor && npm ci --no-audit --no-fund)

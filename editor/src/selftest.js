@@ -3,7 +3,7 @@
 import { undo } from '@milkdown/kit/prose/history'
 import { AllSelection, NodeSelection, TextSelection } from '@milkdown/kit/prose/state'
 import { toggleCodeBlock } from './code.js'
-import { address, describePicture, fileName, fileURL, relative, resolve, setPlaces } from './links.js'
+import { address, describePicture, fileName, fileURL, linkTo, newFolder, relative, resolve, setPlaces, settled } from './links.js'
 import { open } from './milkdown.js'
 
 // Uneven on purpose, with things the editor cannot edit.
@@ -390,6 +390,13 @@ function links() {
   for (const path of [shot, '/tmp/100% #1?.png', '/Users/me/%20.png']) same(`the address of ${path}`, resolve(address(path), from), path)
   same('a short address', address(shot), '~/Desktop/Screenshot 2026-12-27 at 5.08.46\u202fPM.png')
   same('a relative address', relative(from, '/Users/me/Notes/My idea.md'), '../My%20idea.md')
+  const scratch = '/Users/me/Support/Scratch.md', saved = '/Users/me/Notes/Reply.md', plan = '/Users/me/Notes/Ideas/My #1 plan.md'
+  same('a link in a file', linkTo(from, saved), '../Reply.md')
+  same('a link in Scratch', linkTo(scratch, plan), '~/Notes/Ideas/My %231 plan.md')
+  same('that link in a file', settled(linkTo(scratch, plan) + '#part', saved), 'Ideas/My%20%231%20plan.md#part')
+  same('an older link in Scratch', settled('../Notes/Ideas/Plan.md', saved), 'Ideas/Plan.md')
+  for (const link of ['~/Desktop/a.png', '~/Projects/PLAN.md', 'https://example.com/a.md', '#part', 'Ideas/Plan.md']) same(`${link} stays`, settled(link, saved), link)
+  same('folders for new files', [newFolder(scratch), newFolder(from)], ['/Users/me/Notes', '/Users/me/Notes/Ideas'])
   same('a description', describePicture(shot) + describePicture('/a/star-gate_2.png'), 'ScreenshotStar gate 2')
   same('a file name', fileName('  What: a/b "plan"?  '), 'What a b "plan"?')
   same('a long file name', fileName('word '.repeat(30)).length <= 60, true)
@@ -422,7 +429,7 @@ async function collection() {
 
 globalThis.md = {
   async selftest() {
-    setPlaces({ home: '/Users/me', root: '/Users/me/Notes' })
+    setPlaces({ home: '/Users/me', root: '/Users/me/Notes', scratch: '/Users/me/Support/Scratch.md' })
     links()
     for (const [name, part] of Object.entries({ editing, copying, pasting, code, coloured })) try { await part() } catch (e) { failed.push(`${name}: ${e.stack ?? e}`); root.replaceChildren() }
     const report = { checks, failed, speed }

@@ -22,9 +22,9 @@ export const numbered = (path, n) => n < 2 ? path : path.replace(/(\.[^./]+)$/, 
 /**
  * `edited` is called after every change, `renamed` when the file gets another name, `gone` when it no
  * longer exists, and `reopen` when it has to be loaded again. With `fresh`, the file doesn't exist yet
- * and is made with the first words.
+ * and is made with the first words. With `stays`, a text whose file was deleted is written again.
  */
-export async function openDocument(path, { fresh = false, exists, files, bringIn, edited = () => {}, renamed = () => {}, gone = () => {}, reopen = () => {} }) {
+export async function openDocument(path, { fresh = false, stays = false, exists, files, bringIn, edited = () => {}, renamed = () => {}, gone = () => {}, reopen = () => {} }) {
   let opened = fresh ? '' : await read(path)
   if (opened === null) return null
   const node = el('div', { class: 'page' }), bar = el('div', { class: 'bar', role: 'status' }), article = el('article')
@@ -175,6 +175,7 @@ export async function openDocument(path, { fresh = false, exists, files, bringIn
     if (disk === opened) {
       if (trouble === 'changed' || trouble === 'deleted') { say(null); await store() }
     } else if (disk === now) { opened = disk; say(null) }
+    else if (disk === null && stays) { fresh = true; opened = ''; await store() }
     else if (now !== opened) { say(disk === null ? 'deleted' : 'changed'); if (shownTheirs !== null) await showTheirs() }
     else if (disk === null) gone()
     else take(disk)

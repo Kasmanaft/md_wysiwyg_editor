@@ -28,3 +28,9 @@ not available: Move to Trash
 focus: window
 ["/Yes, but keep the old table.md",0]
 ["/Yes, but keep the old table.md"]
+"See [Recipe box](<~/Documents/Markdown/Ideas/Recipe box.md>) first\n"
+"See [Recipe box](Ideas/Recipe%20box.md) first\n"
+"/Ideas/Recipe box.md"
+["Keep this","Keep this\n"]
+["Keep this and this\n","no question"]
+question: “Scratch” couldn’t be saved

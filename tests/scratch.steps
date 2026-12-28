@@ -69,3 +69,40 @@ menu Add to Favourites
 wait 0.4
 js fetch('/app/library.json').then(r => r.json()).then(l => l.filter(f => f.favourite || f.archived).map(f => f.path.replace(N, '')))
 sh ls "$MD_TRASH"
+menu Scratch
+wait 0.4
+in scratch
+click footer button:nth-child(1)
+wait 0.4
+type See [[Rec
+wait 0.4
+key return
+type  first
+wait 1.3
+js file()
+click footer button:nth-child(2)
+wait 1.2
+in main
+js fetch('/file' + encodeURI(md.here())).then(r => r.text())
+click .ProseMirror a
+wait 0.7
+js md.here().slice(N.length)
+menu Scratch
+wait 0.4
+in scratch
+type Keep this
+wait 1.3
+in main
+click .ProseMirror
+sh rm "$MD_SUPPORT/Scratch.md"
+menu Scratch
+wait 1
+in scratch
+js [document.querySelector('.ProseMirror').textContent, await file()]
+sh rm "$MD_SUPPORT/Scratch.md"
+type  and this
+wait 1.3
+js [await file(), document.querySelector('.bar')?.textContent ?? 'no question']
+sh chmod 500 "$MD_SUPPORT"
+type  too
+quit

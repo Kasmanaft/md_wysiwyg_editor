@@ -573,11 +573,9 @@ static id Ask(WKWebView *web, NSString *js, NSDictionary *arguments) {
     return answer;
 }
 
-/// The app is about to quit: saves everything, and asks about pages that can't be saved as they are.
-void web_finish(void) {
-    if (!g_page) return;
-    if (g_page.scratch) Ask(g_page.scratch, @"return await md.finish()", nil);
-    for (NSDictionary *page in Ask(g_page.web, @"return await md.finish()", nil)) {
+/// Saves everything in one window, and asks about texts that can't be saved as they are.
+static void Finish(PageView *web) {
+    for (NSDictionary *page in Ask(web, @"return await md.finish()", nil)) {
         BOOL failed = [page[@"trouble"] isEqual:@"failed"];
         NSAlert *alert = [NSAlert new];
         alert.messageText = [NSString stringWithFormat:failed ? @"“%@” couldn’t be saved" : [page[@"trouble"] isEqual:@"deleted"] ? @"“%@” was deleted by another app" : @"“%@” was changed by another app", [[page[@"path"] lastPathComponent] stringByDeletingPathExtension]];
@@ -588,8 +586,14 @@ void web_finish(void) {
         do {
             if (Testing()) printf("question: %s\n", alert.messageText.UTF8String);
             first = Testing() ? !failed : [alert runModal] == NSAlertFirstButtonReturn;
-        } while (![Ask(g_page.web, @"return await md.resolve(path, how)", @{ @"path": page[@"path"], @"how": failed ? @"save" : first ? @"keepMine" : @"useTheirs" }) boolValue] && first && !Testing());
+        } while (![Ask(web, @"return await md.resolve(path, how)", @{ @"path": page[@"path"], @"how": failed ? @"save" : first ? @"keepMine" : @"useTheirs" }) boolValue] && first && !Testing());
     }
+}
+
+/// The app is about to quit.
+void web_finish(void) {
+    if (g_page.scratch) Finish(g_page.scratch);
+    if (g_page.web) Finish(g_page.web);
 }
 
 /// Empties the pipe that woke the window. Returns 1 if the sidebar command was chosen, plus 2 if the

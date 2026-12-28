@@ -1,8 +1,8 @@
 // Full paths of files, such as "/Users/me/Documents/Weather plan.md", and how links lead to them.
 
-let home = '', root = ''
-/** The home folder and the notes folder. The Mac tells them at the start. */
-export function setPlaces(p) { ({ home, root } = p) }
+let home = '', root = '', scratch = ''
+/** The home folder, the notes folder and the file of the scratch window. The Mac tells them at the start. */
+export function setPlaces(p) { ({ home, root, scratch } = p) }
 export const homeFolder = () => home
 export const notesFolder = () => root
 
@@ -42,6 +42,18 @@ export function relative(from, to) {
   while (same < a.length - 1 && same < b.length - 1 && a[same] === b[same]) same++
   return '../'.repeat(a.length - 1 - same) + encode(b.slice(same).join('/'))
 }
+
+/** The address of `to` for a link in `from`. Files link to each other with relative addresses, which are
+ *  updated when a file gets another name. The scratch text will be somewhere else soon, in Claude or in
+ *  a file, so its links hold the whole path. */
+export const linkTo = (from, to) => isPage(to) && from !== scratch ? relative(from, to) : address(to)
+/** The same link once the scratch text is the file `path`. */
+export function settled(href, path) {
+  const to = resolve(href, scratch)
+  return to && isInNotes(to) && isPage(to) ? relative(path, to) + (/[?#].*$/.exec(href)?.[0] ?? '') : href
+}
+/** The folder for a new file that is linked from `from`. */
+export const newFolder = from => from === scratch ? root : folderOf(from)
 
 export const nameOf = path => path.split('/').pop().replace(/(?!^)\.[^.]+$/, '')
 export const folderOf = path => path.slice(0, path.lastIndexOf('/')) || '/'

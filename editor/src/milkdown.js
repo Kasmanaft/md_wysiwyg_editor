@@ -128,6 +128,15 @@ export async function open(root, source, { from = () => '/File.md', exists = () 
     clear: () => view.dispatch(view.state.tr.delete(0, view.state.doc.content.size)),
     selected: () => selected(view.state, write),
     plain: () => front + serialize(view.state.doc),
+    /** The Markdown with other addresses in its links. `change` turns the old one into the new one. */
+    relinked(change) {
+      const { tr } = view.state
+      view.state.doc.descendants((node, at) => {
+        const link = node.marks.find(m => m.type.name === 'link'), href = link && change(link.attrs.href)
+        if (link && href !== link.attrs.href) tr.addMark(at, at + node.nodeSize, link.type.create({ ...link.attrs, href }))
+      })
+      return front + keep(tr.doc)
+    },
     /** Shows a newer version from disk. The cursor and everything that is the same stay in place. */
     update(text) {
       const doc = ctx.get(parserCtx)(splitFrontMatter(text)[1])

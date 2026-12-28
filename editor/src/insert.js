@@ -2,16 +2,14 @@
 import { Plugin, TextSelection } from '@milkdown/kit/prose/state'
 import { dropCursor } from '@milkdown/kit/prose/dropcursor'
 import { $prose } from '@milkdown/kit/utils'
-import { address, describePicture, folderOf, isPage, isPicture, nameOf, placeOf, relative } from './links.js'
+import { address, describePicture, isPage, isPicture, linkTo, nameOf, newFolder, placeOf } from './links.js'
 import { entry, matches, picker } from './pick.js'
 
 /** A picture, or the name of a file as a link. The address holds the whole path, so that Claude finds
- *  the file as well. Only links between Markdown files are relative, as everywhere. */
+ *  the file as well. Only links between Markdown files are relative. */
 function nodeFor(schema, from, path) {
   if (isPicture(path)) return schema.nodes.image.create({ src: address(path), alt: describePicture(path), title: '' })
-  return isPage(path)
-    ? schema.text(nameOf(path), [schema.marks.link.create({ href: relative(from, path) })])
-    : schema.text(path.split('/').pop(), [schema.marks.link.create({ href: address(path) })])
+  return schema.text(isPage(path) ? nameOf(path) : path.split('/').pop(), [schema.marks.link.create({ href: linkTo(from, path) })])
 }
 
 /** Typing [[ shows the files whose name holds what is typed next. */
@@ -35,7 +33,7 @@ export const linkShortcut = (from, files) => $prose(() => {
     if (at === refused) return
     const entries = matches(files(), name).filter(f => f.path !== from()).map(entry)
     if (/^[^./:][^/:]*$/.test(name) && !files().some(f => isPage(f.path) && nameOf(f.path).toLowerCase() === name.toLowerCase())) {
-      const path = `${folderOf(from())}/${name}.md`
+      const path = `${newFolder(from())}/${name}.md`
       entries.push({ path, label: `New File “${name}”`, where: placeOf(path) })
     }
     if (!entries.length) { close(); return }

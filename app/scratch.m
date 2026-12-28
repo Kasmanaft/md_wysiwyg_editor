@@ -27,10 +27,6 @@
 }
 
 - (void)makeScratch {
-    if (![NSFileManager.defaultManager fileExistsAtPath:ScratchFile()]) {
-        [NSFileManager.defaultManager createDirectoryAtPath:SupportFolder() withIntermediateDirectories:YES attributes:nil error:nil];
-        [NSData.data writeToFile:ScratchFile() atomically:YES];
-    }
     NSPanel *panel = [[ScratchPanel alloc] initWithContentRect:NSMakeRect(0, 0, 440, 520) styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:YES];
     panel.title = @"Scratch";
     panel.titlebarAppearsTransparent = YES;
