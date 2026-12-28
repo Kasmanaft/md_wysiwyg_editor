@@ -5,10 +5,11 @@
 //   key [ cmd       key space          js md.here()     shot /path/picture.png
 //   type Some text  sh echo x >> "$MD_ROOT/Plan.md"   quit (as with Command-Q)
 //   drop /path/to/picture.png 600,400 (as from Finder, $MD_ROOT is known)
-//   clip /a.png (puts it on the clipboard of the test)    clipboard (prints what is on it)
+//   clip /a.png (puts a picture, or the text of another file, on the clipboard of the test)    clipboard (prints what is on it)
 //   menu Rename…    answer New name (for the next question, or "cancel")
 //   menus View (one menu, or all)    window (its size)
 //   speak Recent (what VoiceOver finds around the page: the lines with this word, or all)
+//   press Search (clicks the button that VoiceOver calls so)
 //   opened 1000 (how long the first page took, and the limit, in milliseconds)
 //   size 700,500    focus (prints which window has the keys)    in scratch (or main: the window for the next steps)
 // Points are measured from the top left of the window. Anything else is a CSS selector in the page.
@@ -49,7 +50,9 @@ NSString *PreparedAnswer(NSString *question) {
 void RememberMenu(NSMenu *menu) {
     g_menu = menu;
     g_pointed = g_page.pointed;
-    printf("menu: %s\n", [[menu.itemArray valueForKey:@"title"] componentsJoinedByString:@", "].UTF8String);
+    NSMutableArray *titles = [NSMutableArray array];
+    for (NSMenuItem *i in menu.itemArray) [titles addObject:i.state ? [@"✓ " stringByAppendingString:i.title] : i.title];
+    printf("menu: %s\n", [titles componentsJoinedByString:@", "].UTF8String);
 }
 
 static NSMenuItem *Find(NSMenu *menu, NSString *title) {
@@ -105,6 +108,14 @@ static void Speak(id element, int depth, NSString *only) {
     if (!only.length) printf("%s%s\n", [@"" stringByPaddingToLength:depth * 2 withString:@" " startingAtIndex:0].UTF8String, line.UTF8String);
     else if ([line containsString:only]) printf("%s\n", line.UTF8String);
     for (id child in [element accessibilityChildren]) Speak(child, depth + 1, only);
+}
+
+// The button outside the page with this name.
+static id Named(id element, NSString *name) {
+    if ([element isKindOfClass:WKWebView.class]) return nil;
+    for (id text in @[ [element accessibilityTitle] ?: @"", [element accessibilityLabel] ?: @"", [element accessibilityValue] ?: @"" ]) if ([[text description] isEqualToString:name]) return element;
+    for (id child in [element accessibilityChildren]) { id found = Named(child, name); if (found) return found; }
+    return nil;
 }
 
 static void Mouse(NSWindow *w, NSPoint at, NSString *verb) {
@@ -277,7 +288,8 @@ static void Next(WKWebView *web, NSArray<NSString *> *steps, NSUInteger i) {
     }
     if ([verb isEqualToString:@"clip"]) {
         [NSPasteboard.generalPasteboard clearContents];
-        [NSPasteboard.generalPasteboard setData:[NSData dataWithContentsOfFile:[NSProcessInfo.processInfo.environment[@"MD_ROOT"] stringByAppendingString:rest]] forType:NSPasteboardTypePNG];
+NSData *data = [NSData dataWithContentsOfFile:[NSProcessInfo.processInfo.environment[@"MD_ROOT"] stringByAppendingString:rest]];
+        [NSPasteboard.generalPasteboard setData:data forType:[rest hasSuffix:@".png"] ? NSPasteboardTypePNG : NSPasteboardTypeString];
         on(0);
         return;
     }
@@ -285,6 +297,16 @@ static void Next(WKWebView *web, NSArray<NSString *> *steps, NSUInteger i) {
         if (!g_answers) g_answers = [NSMutableArray array];
         [g_answers addObject:rest];
         on(0);
+        return;
+    }
+    if ([verb isEqualToString:@"press"]) {
+        id button = Named(web.window.contentView, rest);
+        if (!button) printf("no button: %s\n", rest.UTF8String);
+        else {
+            NSRect r = [web.window convertRectFromScreen:[button accessibilityFrame]];
+            Mouse(web.window, NSMakePoint(NSMidX(r), web.window.contentView.bounds.size.height - NSMidY(r)), @"click");
+        }
+        on(0.4);
         return;
     }
     if ([verb isEqualToString:@"menu"]) { Choose(rest); on(0.25); return; }

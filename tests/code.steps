@@ -1,0 +1,55 @@
+js (window.file = () => fetch('/file' + encodeURI(md.here())).then(r => r.ok ? r.text() : null), window.buttons = () => [...document.querySelectorAll('.format button:not([hidden])')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '), 1)
+sh printf 'xcode-select --install\nbrew install node llvm@20\ncurl -fsSL https://blood-lang.org/install.sh | sh\n' > "$MD_ROOT/commands.txt"
+clip /commands.txt
+key n cmd
+wait 0.6
+type Install
+key return
+key v cmd
+wait 1.4
+js file()
+key z cmd
+wait 1.4
+js file()
+type `one` 
+key return
+type `two` 
+key return
+type three
+js (() => { const p = document.querySelectorAll('.ProseMirror p'); getSelection().setBaseAndExtent(p[0], 0, p[2], p[2].childNodes.length); return getSelection().toString() })()
+wait 0.4
+js buttons()
+click .format .code
+wait 1.4
+js file()
+key z cmd
+wait 1.4
+js file()
+key n cmd
+wait 0.6
+type Spaces
+key return
+type a `one`
+key space
+key a
+key space
+key a
+wait 1.4
+js file().then(t => [t, /\u00a0/.test(t)])
+js md.go(md.here().replace(/[^/]*$/, 'Weather widget plan.md'))
+wait 0.8
+sh printf '# Test\n\n```\nconst a = 1\n```\n' > "$MD_ROOT/Language.md"
+wait 0.4
+js (window.field = () => { const f = document.querySelector('.language'); return [document.activeElement === f, f.placeholder, f.value, getSelection().toString(), getComputedStyle(f).boxShadow !== 'none'] }, md.go(md.here().replace(/[^/]*$/, 'Language.md')))
+wait 0.8
+js field()
+click .language
+wait 0.3
+js field()
+key s
+key h
+wait 0.2
+js field()
+key return
+wait 1.4
+js [field(), document.activeElement.className.includes('ProseMirror'), await file()]

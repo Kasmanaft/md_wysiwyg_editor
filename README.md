@@ -42,7 +42,9 @@ To update, quit the app and run `git pull` and `./build.sh --install`. macOS the
 
 Press ⌘N and type. The first line becomes the file name, and everything is saved by itself.
 
-Type Markdown such as `## `, `- `, `[ ] ` or `> `, or select text and use the bar above it. For a code block, type three backticks and a language, then a space. ↓ on the last line leaves the block.
+Type Markdown such as `## `, `- `, `[ ] ` or `> `, or select text and use the bar above it. For a code block, type three backticks and a language, then a space. ↓ on the last line leaves the block. The code is coloured for about 60 languages, such as `js`, `python`, `sh`, `sql` and `diff`. The language is in the corner of the block. If you don't name one, the app predicts it and shows it in italics. Click it and type another one if it's wrong, or press Return to keep it. The file only gets a name that you typed or confirmed, or that was clear from what you pasted.
+
+Code that you copied elsewhere, such as commands from GitHub, becomes a code block when you paste it. If it wasn't recognized, or for lines you typed yourself, select the lines and press **Code**. To paste code exactly as it is, make an empty block first (⌥⌘C) and paste into it.
 
 ![The bar above selected words, with buttons for bold, italic, strikethrough, code and links](docs/format.webp)
 

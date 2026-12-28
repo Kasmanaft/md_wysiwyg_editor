@@ -1,8 +1,8 @@
 #!/bin/zsh
 # Runs every test on throwaway folders with invented notes, in the real window.
 #   ./test.sh              everything (about two minutes)
-#   ./test.sh writing      only this one after the rule tests: writing, shortcuts, copying, pictures,
-#                          scratch, finding, finishing, organizing, changes, handing or editor
+#   ./test.sh writing      only this one after the rule tests: writing, shortcuts, code, copying,
+#                          pictures, scratch, finding, finishing, organizing, changes, handing or editor
 #   ./test.sh --accept     stores the answers of the steps in tests/ as the expected ones
 # The tests have their own clipboard and settings, and nothing is opened in Claude. Don't use the Mac
 # meanwhile, because the clicks and keys need the window in front.
@@ -60,7 +60,7 @@ fi
 failed=0
 for j in $jobs; do wait $j || failed=1; done
 
-for t in writing shortcuts copying pictures scratch; do if wanted $t; then follow $t || failed=1; fi; done
+for t in writing shortcuts code copying pictures scratch; do if wanted $t; then follow $t || failed=1; fi; done
 if wanted finding; then follow finding finding MD_SETTINGS=$settings || failed=1; defaults delete $settings 2>/dev/null || true; fi
 if wanted finishing; then
     follow finishing finishing MD_SETTINGS=$settings || failed=1

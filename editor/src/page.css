@@ -12,7 +12,8 @@ body { margin: 0; font: 15px/1.55 -apple-system, sans-serif; color: var(--text);
 /* The line under the toolbar once the content is scrolled. */
 .scrolled body::before { content: ''; position: fixed; inset: 0 0 auto; height: 1px; background: var(--line); z-index: 1; }
 article { max-width: 700px; margin: 0 auto; padding: 20px min(40px, 7vw) 80px; }
-.ProseMirror { outline: none; }
+/* Without this, WebKit types non-breaking spaces after code and bold words, and they end up in the file. */
+.ProseMirror { outline: none; white-space: break-spaces; }
 .markdown { display: block; width: 100%; max-width: 780px; box-sizing: border-box; margin: 0 auto; padding: 20px min(40px, 7vw) 80px; border: 0; outline: 0; resize: none; overflow: hidden; color: inherit; background: none; font: 13px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown[hidden] { display: none; }
 
@@ -35,11 +36,27 @@ a:hover { text-decoration: underline; }
 code { font: 0.9em ui-monospace, monospace; }
 :not(pre) > code { padding: 1px 4px; border-radius: 4px; background: var(--shade); }
 pre { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--shade); overflow-x: auto; font-size: 14px; line-height: 1.5; }
-pre code { display: block; white-space: pre; min-width: max-content; }
+pre code { display: block; white-space: pre; min-width: max-content; caret-color: var(--text); }
 .code { position: relative; margin: 12px 0 16px; }
+/* The colours of code, much like in Xcode. Each one is easy to read on the shaded background. */
+.code-keyword { color: light-dark(#9b2393, #ff7ab2); }
+.code-string, .code-removed { color: light-dark(#b3140f, #ff8f80); }
+.code-number { color: light-dark(#1c00cf, #d9c97c); }
+.code-comment { color: light-dark(#5a6570, #9aa5b0); }
+.code-title { color: light-dark(#1f5c63, #78c2b3); }
+.code-type { color: light-dark(#4b21b0, #d0b0ff); }
+.code-name { color: light-dark(#0b4f79, #6bc1ff); }
+.code-meta { color: light-dark(#643820, #ffa14f); }
+.code-added { color: light-dark(#1a6329, #6fdb86); }
 /* The language of a code block. An empty field only shows while it can be of use. */
 .language { position: absolute; top: 5px; right: 6px; z-index: 1; field-sizing: content; min-width: 30px; max-width: 160px; width: 74px; padding: 2px 6px; border: 0; border-radius: 5px; outline: 0; font: 11px ui-monospace, monospace; text-align: right; color: var(--quiet); background: none; opacity: 0; }
-.named > .language, .code:hover > .language, .language:focus { opacity: 1; }
+.named > .language, .guessed > .language, .code:hover > .language, .language:focus { opacity: 1; }
+/* A predicted language looks lighter than one that is in the file. */
+.guessed > .language { font-style: italic; }
+.language:hover { color: var(--text); background: var(--shade); }
+/* A click clears the word "Language" and shows a frame, so it is plain that a name can be typed now. */
+.language:focus { color: var(--text); background: Canvas; box-shadow: 0 0 0 2px var(--accent); }
+.language:focus::placeholder { color: transparent; }
 .language:hover, .language:focus { background: color-mix(in srgb, CanvasText 7%, Canvas); }
 blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--line); color: var(--quiet); }
 blockquote .source { font-size: 13px; }

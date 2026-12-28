@@ -1,0 +1,14 @@
+1
+"# Install\n\n```sh\nxcode-select --install\nbrew install node llvm@20\ncurl -fsSL https://blood-lang.org/install.sh | sh\n```\n"
+"# Install\n"
+"one \n\ntwo \n\nthree"
+"H1 H2 H3 H4 B I S Code Quote Link"
+"# Install\n\n```\none\ntwo\nthree\n```\n"
+"# Install\n\n`one`\n\n`two`\n"
+["# Spaces\n\na `one` a a\n",false]
+
+
+[false,"js","","",false]
+[true,"js","js","js",true]
+[true,"js","sh","",true]
+[[false,"Language","sh","",false],true,"# Test\n\n```sh\nconst a = 1\n```\n"]

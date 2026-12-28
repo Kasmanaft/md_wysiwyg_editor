@@ -7,6 +7,7 @@ import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import { $prose, $view } from '@milkdown/kit/utils'
 import { clipboard, selected } from './clipboard.js'
 import { codeBlock, codeKeys } from './code.js'
+import { codeColours } from './colours.js'
 import { dividerShortcut, format, taskShortcut } from './format.js'
 import { incoming, linkShortcut } from './insert.js'
 import { keeper, splitFrontMatter } from './keep.js'
@@ -66,7 +67,7 @@ export async function open(root, source, { from = () => '/File.md', exists = () 
       ctx.set(editorViewOptionsCtx, { editable: () => editable && !locked, attributes: { spellcheck: 'true' } })
       ctx.update(remarkStringifyOptionsCtx, o => ({ ...o, bullet: '-', rule: '-', emphasis: '*', strong: '*', listItemIndent: 'one' }))
     })
-    .use([...commonmark, ...gfm].flat().filter(p => !quiet.has(p))).use(history).use(taskCheckboxPlugin).use(picture(from)).use(codeBlock).use(codeKeys).use(missingLinks(from, exists)).use(quoteSources).use(dividerShortcut).use(taskShortcut).use(linkShortcut(from, files)).use(incoming(from, bringIn)).use(clipboard(from, write, markdown)).use(edits)
+    .use([...commonmark, ...gfm].flat().filter(p => !quiet.has(p))).use(history).use(taskCheckboxPlugin).use(picture(from)).use(codeBlock).use(codeKeys).use(codeColours).use(missingLinks(from, exists)).use(quoteSources).use(dividerShortcut).use(taskShortcut).use(linkShortcut(from, files)).use(incoming(from, bringIn)).use(clipboard(from, write, markdown)).use(edits)
     .create()
   const { ctx } = editor
   view = ctx.get(editorViewCtx)

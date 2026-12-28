@@ -6,7 +6,7 @@ import { setBlockType } from '@milkdown/kit/prose/commands'
 import { InputRule } from '@milkdown/kit/prose/inputrules'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { canJoin } from '@milkdown/kit/prose/transform'
-import { toggleCodeBlock } from './code.js'
+import { choosesLines, toggleCodeBlock } from './code.js'
 import { canQuote, quoteAt, removeQuote, setSource, startQuote } from './quote.js'
 import { deleteColumn, deleteRow, deleteTable } from '@milkdown/kit/prose/tables'
 import { $inputRule } from '@milkdown/kit/utils'
@@ -69,9 +69,11 @@ export function formatsOf(state) {
   const { doc, schema, selection: { $from, from, to } } = state, { parent } = $from
   // In a code block, everything else would only be more code.
   if (parent.type.spec.code) return { on: ['codeblock'], off: ['h1', 'h2', 'h3', 'h4', ...Object.keys(MARKS), 'quote'] }
-  const on = Object.keys(MARKS).filter(m => doc.rangeHasMark(from, to, schema.marks[MARKS[m]]))
+  // For whole lines, "Code" makes a block too, so one button is enough.
+  const block = !!toggleCodeBlock(state), lines = block && choosesLines(state)
+  const on = Object.keys(MARKS).filter(m => doc.rangeHasMark(from, to, schema.marks[MARKS[m]]) && !(lines && m === 'code'))
   const off = canQuote(state) ? [] : ['quote']
-  if (!toggleCodeBlock(state)) off.push('codeblock')
+  if (lines || !block) off.push('codeblock')
   if (quoteAt(state)) on.push('quote')
   if (parent.type === schema.nodes.heading) on.push(`h${parent.attrs.level}`)
   else if (!setBlockType(schema.nodes.heading, { level: 2 })(state)) off.push('h1', 'h2', 'h3', 'h4')
@@ -84,6 +86,7 @@ export function format(ctx, view, name, value) {
   if (name === 'quote') return startQuote(view)
   if (name === 'unquote') return removeQuote(view)
   if (name === 'source') return setSource(view, ...value)
+  if (name === 'code' && choosesLines(view.state) && toggleCodeBlock(view.state, view.dispatch)) return true
   if (direct[name]) return direct[name](view.state, view.dispatch)
   return commands[name] ? run(...commands[name]) : false
 }

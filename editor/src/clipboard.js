@@ -1,10 +1,13 @@
 // Copying gives Markdown, so that it arrives in Claude, a terminal or any other app as it was written.
 // Pasting understands Markdown, so the way back works too.
 import { parserCtx } from '@milkdown/kit/core'
+import { closeHistory } from '@milkdown/kit/prose/history'
 import { Fragment, Slice } from '@milkdown/kit/prose/model'
 import { NodeSelection, Plugin } from '@milkdown/kit/prose/state'
 import { CellSelection } from '@milkdown/kit/prose/tables'
 import { $prose } from '@milkdown/kit/utils'
+import { plainSpaces } from './code.js'
+import { codeInPage, codeInText, nameLanguages } from './detect.js'
 import { address, describePicture, isPicture, resolve } from './links.js'
 
 /** The Markdown of what is selected. `write` turns nodes into Markdown. */
@@ -66,12 +69,14 @@ export const clipboard = (from, write, whole) => $prose(ctx => {
   }
   return new Plugin({
     props: {
+      transformPastedHTML: nameLanguages,
       handleDOMEvents: { copy: (view, e) => copy(view, e, false), cut: (view, e) => copy(view, e, true) },
       handlePaste(view, e) {
         const { state } = view, { schema, selection } = state, data = e.clipboardData
         const text = data.getData('text/plain').replace(/\r\n?/g, '\n'), language = editorLanguage(data)
         if (!text.trim() || selection.$from.parent.type.spec.code) return false
-        const put = slice => { view.dispatch(state.tr.replaceSelection(slice).scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste')); return true }
+        // Undo takes back only what was pasted, not the words typed just before.
+        const put = slice => { view.dispatch(closeHistory(state.tr).replaceSelection(slice).scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste')); return true }
         const one = text.trim(), path = !one.includes('\n') && resolve(one, from())
         // The address of a picture becomes the picture.
         if (!one.includes('\n') && isPicture(one.replace(/[?#].*$/, '')) && (/^https:\/\/\S+$/i.test(one) || path && /^(~?\/|file:)/i.test(one)))
@@ -81,9 +86,12 @@ export const clipboard = (from, write, whole) => $prose(ctx => {
           if (selection.empty) return put(new Slice(Fragment.from(schema.text(one, [link])), 0, 0))
           if (selection.$from.sameParent(selection.$to)) { view.dispatch(state.tr.addMark(selection.from, selection.to, link)); return true }
         }
-        if (language && !['markdown', 'plaintext'].includes(language)) return put(new Slice(Fragment.from(schema.nodes.code_block.create({ language }, schema.text(text.replace(/\n$/, '')))), 0, 0))
+        // Code keeps its lines and spaces, in a block of its own. A word or a line of it can also go into a sentence.
+        const html = data.getData('text/html'), named = language && !['markdown', 'plaintext'].includes(language)
+        const code = named ? language : language ? null : html ? one.includes('\n') ? codeInPage(html) : null : codeInText(text)
+        if (code !== null) return put(new Slice(Fragment.from(schema.nodes.code_block.create({ language: code }, schema.text(plainSpaces(text).replace(/^\n+|\s+$/g, '')))), 0, 0))
         // Formatted text from a web page or a document keeps its format.
-        if (data.getData('text/html') && !language) return false
+        if (html && !language) return false
         const doc = ctx.get(parserCtx)(text)
         return doc?.content.size ? put(sliceOf(doc.content)) : false
       },

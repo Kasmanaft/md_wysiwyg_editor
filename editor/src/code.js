@@ -2,13 +2,24 @@
 import { codeBlockSchema } from '@milkdown/kit/preset/commonmark'
 import { Plugin, TextSelection } from '@milkdown/kit/prose/state'
 import { $prose, $view } from '@milkdown/kit/utils'
+import { guessOf } from './colours.js'
 import { el } from './list.js'
 
 /** A block with a small field for its language, which is the word after the ``` in the file. */
 export const codeBlock = $view(codeBlockSchema.node, () => (node, view, place) => {
   const field = el('input', { type: 'text', class: 'language', placeholder: 'Language', 'aria-label': 'Language', spellcheck: 'false', autocapitalize: 'off' })
   const code = el('code', { spellcheck: 'false' }), dom = el('div', { class: 'code' }, field, el('pre', {}, code))
-  const show = () => { field.value = node.attrs.language ?? ''; field.disabled = !view.editable; dom.classList.toggle('named', !!field.value) }
+  // A block without a language shows a guess. It becomes part of the file only when someone types or confirms it.
+  let guess = ''
+  const show = () => {
+    guess = guessOf(node)
+    field.value = node.attrs.language ?? ''
+    field.placeholder = guess || 'Language'
+    field.title = guess ? 'Predicted language. Click to change it.' : 'Language'
+    field.disabled = !view.editable
+    dom.classList.toggle('named', !!field.value)
+    dom.classList.toggle('guessed', !!guess)
+  }
   const keep = () => {
     // A language is one word. What stands after it in the file stays, unless the language goes.
     const language = field.value.trim().replace(/[\s`]+/g, '-'), at = place()
@@ -16,7 +27,13 @@ export const codeBlock = $view(codeBlockSchema.node, () => (node, view, place) =
     const tr = view.state.tr.setNodeAttribute(at, 'language', language)
     view.dispatch(language ? tr : tr.setNodeAttribute(at, 'meta', null))
   }
-  field.addEventListener('blur', keep)
+  // The whole name is selected, so typing replaces it.
+  field.addEventListener('click', () => {
+    if (!field.value) field.value = guess
+    if (field.selectionStart === field.selectionEnd) field.select()
+  })
+  // Leaving the field without a change doesn't confirm a guess.
+  field.addEventListener('blur', () => { if (!guess || field.value !== guess) keep(); show() })
   field.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== 'Escape') return
     e.preventDefault()
@@ -93,6 +110,16 @@ function addLine(view) {
 
 const textOf = node => node.textBetween(0, node.content.size, '\n', leaf => leaf.type.name === 'hardbreak' ? '\n' : leaf.attrs.src ?? '')
 
+/** WebKit types a non-breaking space at the end of a line, and web pages have them too. A terminal doesn't understand them. */
+export const plainSpaces = text => text.replace(/\u00a0/g, ' ')
+
+/** Whether whole lines are chosen: more than one paragraph, or a paragraph with line breaks in it. */
+export function choosesLines({ selection: { $from, $to, empty } }) {
+  if (empty || $from.parent.type.spec.code) return false
+  if (!$from.sameParent($to)) return true
+  return $from.parentOffset === 0 && $to.parentOffset === $from.parent.content.size && textOf($from.parent).trim().includes('\n')
+}
+
 /** Turns the chosen paragraphs into one code block, or a code block back into paragraphs. */
 export function toggleCodeBlock(state, dispatch) {
   const { schema, selection: { $from, $to } } = state, { code_block, paragraph } = schema.nodes
@@ -106,7 +133,7 @@ export function toggleCodeBlock(state, dispatch) {
   const range = $from.blockRange($to)
   if (!range || !range.parent.canReplaceWith(range.startIndex, range.endIndex, code_block)) return false
   const lines = []
-  for (let i = range.startIndex; i < range.endIndex; i++) lines.push(textOf(range.parent.child(i)))
+  for (let i = range.startIndex; i < range.endIndex; i++) lines.push(plainSpaces(textOf(range.parent.child(i))).replace(/[ \t]+$/gm, ''))
   const text = lines.join('\n'), tr = state.tr.replaceWith(range.start, range.end, code_block.create(null, text ? schema.text(text) : null))
   dispatch?.(tr.setSelection(TextSelection.create(tr.doc, range.start + 1 + text.length)).scrollIntoView())
   return true

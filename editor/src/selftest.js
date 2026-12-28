@@ -90,7 +90,7 @@ const failed = []
 let checks = 0
 function same(name, is, want) {
   checks++
-  if (is !== want) failed.push(`${name}: ${JSON.stringify(is)} instead of ${JSON.stringify(want)}`)
+  if (JSON.stringify(is) !== JSON.stringify(want)) failed.push(`${name}: ${JSON.stringify(is)} instead of ${JSON.stringify(want)}`)
 }
 async function on(source, job, more) {
   const editor = await open(root, source, more)
@@ -238,11 +238,118 @@ async function pasting() {
   same('paste the path of a picture', await into('', null, text('/Users/me/Desktop/Screenshot 2026-12-27 at 5.08.46\u202fPM.png')), '![Screenshot](<~/Desktop/Screenshot 2026-12-27 at 5.08.46\u202fPM.png>)\n')
   same('paste the address of a picture', await into('', null, text('https://example.com/a.png?w=100')), '![](https://example.com/a.png?w=100)\n')
   same('paste lines', await into('', null, text('one\ntwo')), 'one\ntwo\n')
+
+  // Code from other places arrives as one block, with its lines.
+  const shell = 'xcode-select --install\nbrew install node llvm@20\ncurl -fsSL https://blood-lang.org/install.sh | sh', block = (code, language = '') => `\`\`\`${language}\n${code}\n\`\`\`\n`
+  const onGitHub = `<meta charset="utf-8"><div class="highlight highlight-source-shell notranslate position-relative" dir="auto"><pre style="font-family: monospace;">${shell.replace(/(https:\S+)/, '<a href="$1">$1</a>')}</pre></div>`
+  same('the copy button on GitHub', await into('', null, text(shell + '\n')), block(shell, 'sh'))
+  same('selected code on GitHub', await into('', null, { 'text/plain': shell, 'text/html': onGitHub }), block(shell, 'sh'))
+  same('code below other text', await into('Run this:\n', null, { 'text/plain': shell, 'text/html': onGitHub }), `Run this:\n\n${block(shell, 'sh')}`)
+  same('code without its block', await into('', null, { 'text/plain': 'a = 1\n  b', 'text/html': '<span style="font-family: ui-monospace; white-space: pre;">a = 1\n  b</span>' }), block('a = 1\n  b'))
+  same('a word from code', await into('Use it now\n', 'it', { 'text/plain': 'brew', 'text/html': '<pre>brew</pre>' }), 'Use brew now\n')
+  same('a part of a page with code', await into('', null, { 'text/plain': `Install:\n${shell}`, 'text/html': `<p>Install:</p>${onGitHub}` }), `Install:\n\n${block(shell, 'sh')}`)
+  const CODE = {
+    'commands with notes': ['# First\ngit clone https://example.com/a.git\n\n# Then\ncd a && ./build.sh', 'sh'],
+    'a long command': ['docker run \\\n  --name db \\\n  -p 5432:5432 postgres', 'sh'],
+    JavaScript: ['const a = 1\nif (a) {\n  run(a)\n}', ''], Python: ['def f(x):\n    y = x + 1\n    return y', ''],
+    JSON: ['{\n  "a": 1,\n  "b": [2]\n}', 'json'], SQL: ['SELECT * FROM users\nWHERE age > 3;', 'sql'], HTML: ['<ul>\n  <li>One</li>\n</ul>', ''], YAML: ['services:\n  db:\n    image: postgres:16\n    ports:\n      - "5432:5432"', 'yaml'], Ruby: ['class User\n  def name\n    first\n  end\nend', ''], 'a loop': ['for f in *.md; do\n  echo "$f"\ndone\nmkdir out', 'sh'], CSS: ['.a {\n  color: red;\n}', ''],
+  }
+  for (const [name, [code, language]] of Object.entries(CODE)) same(`paste ${name}`, await into('', null, text(code)), block(code, language))
+  const WORDS = {
+    'a to-do list': 'make the button blue\nopen the panel on start\nfind the slow part', sentences: 'The app is slow.\nIt needs a cache (a small one).\nThen we test it.',
+    'words with a command': 'First run npm install in the folder.\nThen open the app and look around.\nIt should show a list.', facts: 'Name: Weather\nPrice: free\nPlatform: Mac',
+    'file paths': '~/Desktop/a.txt\n~/Desktop/b.txt', prices: 'Basic = $5\nPro = $12', groceries: 'Buy:\n  - milk\n  - eggs', 'an address book': 'Anna, Toronto\nBen - Berlin\nChris | Oslo', 'a list with code': '- run `npm test`\n- fix it',
+  }
+  for (const [name, words] of Object.entries(WORDS)) same(`paste ${name}`, (await into('', null, text(words))).includes('```'), false)
+
   // What is copied here and pasted here stays the same.
   same('copy and paste', await on(PLAN, async (editor, view) => { select(view, 'one', 'Someone'); return into('', null, text(copied(view))) }), PLAN.slice(PLAN.indexOf('- one'), PLAN.indexOf('| A |')).trimEnd() + '\n')
 }
 
+/** The coloured words of the code on the page, such as "const:keyword". */
+const colours = view => [...view.dom.querySelectorAll('[class^=code-]')].map(n => `${n.textContent}:${n.className.slice(5)}`).join(' ')
+
+async function coloured() {
+  const source = '# Title\n\n```js\nconst a = "x" // why\n```\n\nend\n'
+  await on(source, (editor, view) => {
+    const first = 'const:keyword "x":string // why:comment'
+    same('colours', colours(view), first)
+    same('colours are not in the file', editor.markdown(), source)
+    select(view, 'Title', 'Title')
+    view.dispatch(view.state.tr.insertText('A much longer title'))
+    same('colours after typing above', colours(view), first)
+    select(view, 'const', 'const')
+    view.dispatch(view.state.tr.insertText('return'))
+    same('colours after typing in the code', colours(view), first.replace('const', 'return'))
+    undo(view.state, view.dispatch)
+    same('colours after undo', colours(view), first)
+    const at = view.state.doc.child(0).nodeSize, language = name => view.dispatch(view.state.tr.setNodeAttribute(at, 'language', name))
+    language('no-such-language')
+    same('an unknown language', colours(view), '')
+    language('TypeScript')
+    same('capital letters', colours(view), first)
+    select(view, 'const', 'const')
+    toggleCodeBlock(view.state, view.dispatch)
+    same('no colours in normal text', colours(view), '')
+    undo(view.state, view.dispatch)
+    same('colours of a block that comes back', colours(view), first)
+    // The same block at another place, as after dragging it.
+    const block = view.state.doc.child(1)
+    view.dispatch(view.state.tr.delete(at, at + block.nodeSize).insert(0, block))
+    same('colours of a block that moved', colours(view), first)
+  })
+  const samples = {
+    python: ['def f():\n    return 1', 'def:keyword f:title return:keyword 1:number'], bash: ['# hi\necho "$HOME"', '# hi:comment echo:type ":string $HOME:name ":string'],
+    sh: ['xcode-select --install\nbrew install node llvm@20\ncurl -fsSL https://a.org/b.sh | sh', 'xcode-select:type --install:name brew:type curl:type -fsSL:name sh:type'],
+    zsh: ['A=1\nif [ -f x ]; then\n  ./run.sh -v && echo ok\nfi', 'if:keyword -f:name then:keyword ./run.sh:type -v:name echo:type fi:keyword'],
+    json: ['{"a": 1}', '"a":name 1:number'], diff: ['+new\n-old', '+new:added -old:removed'], dockerfile: ['FROM node:22', 'FROM:keyword 22:number'], sql: ['select 1', 'select:keyword 1:number'],
+  }
+  for (const [name, [text, want]] of Object.entries(samples)) await on(`\`\`\`${name}\n${text}\n\`\`\`\n`, (editor, view) => same(`colours in ${name}`, colours(view), want))
+  // Without a language there is a guess, which only goes into the file when someone confirms it.
+  const plain = '```\nconst a = 1\n```\n'
+  await on(plain, (editor, view) => {
+    const field = view.dom.querySelector('.language'), leave = () => field.dispatchEvent(new FocusEvent('blur'))
+    const enter = () => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    same('a predicted language', [field.placeholder, field.value, colours(view)], ['js', '', 'const:keyword 1:number'])
+    field.focus(); field.click()
+    same('a click selects the prediction', [field.value, field.selectionStart, field.selectionEnd], ['js', 0, 2])
+    leave()
+    same('a prediction is not in the file', [editor.markdown(), field.value], [plain, ''])
+    field.focus(); field.click(); enter()
+    same('a confirmed prediction', editor.markdown(), plain.replace('```', '```js'))
+    field.focus(); field.value = 'python'; enter()
+    same('another language', editor.markdown(), plain.replace('```', '```python'))
+    field.focus(); field.value = ''; enter()
+    same('no language again', [editor.markdown(), field.placeholder], [plain, 'js'])
+    field.focus(); field.value = 'text'; enter()
+    same('no colours for plain text', colours(view), '')
+  })
+  await on('```\nJust a few words here.\n```\n', (editor, view) => same('no prediction for words', [view.dom.querySelector('.language').placeholder, colours(view)], ['Language', '']))
+
+  // A file with 6,000 lines of code. A key press has to stay well below the time of one frame.
+  const block = '```js\n' + 'export const sum = (a, b) => { return a + b + 12 } // adds "two" numbers\n'.repeat(60) + '```\n\nSome text\n\n'
+  await on(block.repeat(100), (editor, view) => {
+    const time = word => {
+      select(view, word, word)
+      const times = Array.from({ length: 15 }, () => { const start = performance.now(); view.dispatch(view.state.tr.insertText('x')); void view.dom.offsetHeight; return performance.now() - start })
+      return Math.round(times.sort((a, b) => a - b)[7] * 10) / 10
+    }
+    speed.text = time('Some')
+    speed.code = time('sum')
+    speed.words = view.dom.querySelectorAll('[class^=code-]').length
+  })
+}
+const speed = {}
+
 async function code() {
+  const all = view => view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)))
+  const marked = (source, choose) => on(source, (editor, view) => { choose(view); editor.format('code'); return editor.markdown() })
+  same('Code on several lines', await marked('one\n\ntwo\n', all), '```\none\ntwo\n```\n')
+  same('Code on lines that are already code', await marked('`one `\n\n`two`\n', all), '```\none\ntwo\n```\n')
+  same('Code on a paragraph with lines', await marked('one\ntwo\n\nthree\n', view => select(view, 'one', 'two')), '```\none\ntwo\n```\n\nthree\n')
+  same('Code without non-breaking spaces', await marked('`one`\u00a0\n\ntwo\u00a0-a\n', all), '```\none\ntwo -a\n```\n')
+  same('Code on words', await marked('one two\n', view => select(view, 'two')), 'one `two`\n')
+  same('Code on a few words of a long paragraph', await marked('one two\nthree four\n', view => select(view, 'two', 'three')), 'one `two`\n`three` four\n')
   await on('one\n\ntwo\nthree\n\nfour\n', (editor, view) => {
     select(view, 'one', 'three')
     toggleCodeBlock(view.state, view.dispatch)
@@ -317,8 +424,8 @@ globalThis.md = {
   async selftest() {
     setPlaces({ home: '/Users/me', root: '/Users/me/Notes' })
     links()
-    for (const [name, part] of Object.entries({ editing, copying, pasting, code })) try { await part() } catch (e) { failed.push(`${name}: ${e.stack ?? e}`); root.replaceChildren() }
-    const report = { checks, failed }
+    for (const [name, part] of Object.entries({ editing, copying, pasting, code, coloured })) try { await part() } catch (e) { failed.push(`${name}: ${e.stack ?? e}`); root.replaceChildren() }
+    const report = { checks, failed, speed }
     report.collection = await collection()
     return report
   },
